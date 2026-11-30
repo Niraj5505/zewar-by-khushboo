@@ -25,6 +25,18 @@ import {
   INITIAL_AUDIT_LOGS,
 } from './initialData';
 
+export const broadcastSync = (type, payload = {}) => {
+  if (typeof window !== 'undefined' && window.BroadcastChannel) {
+    try {
+      const chan = new BroadcastChannel('zewar_store_sync');
+      chan.postMessage({ type, ...payload, timestamp: Date.now() });
+      setTimeout(() => chan.close(), 1000);
+    } catch {
+      // Safe fallback handled by polling
+    }
+  }
+};
+
 export const useCmsStore = create(
   persist(
     (set, get) => ({
@@ -63,6 +75,12 @@ export const useCmsStore = create(
       seoSettings: INITIAL_SEO_SETTINGS,
       users: INITIAL_USERS,
       auditLogs: INITIAL_AUDIT_LOGS,
+
+      // Live Sync State
+      isSyncing: false,
+      lastSyncedAt: null,
+      newOrderAlert: null,
+      setNewOrderAlert: (alert) => set({ newOrderAlert: alert }),
 
       // UI Actions
       toggleSidebar: () => set((state) => ({ isSidebarCollapsed: !state.isSidebarCollapsed })),
@@ -136,7 +154,7 @@ export const useCmsStore = create(
       },
 
       // PRODUCT MUTATIONS
-      addProduct: (productData) => {
+      addProduct: async (productData) => {
         const newProduct = {
           ...productData,
           id: productData.id || `prod-${Date.now()}`,
@@ -144,13 +162,23 @@ export const useCmsStore = create(
           variants: productData.variants || [],
         };
         set((state) => ({
-          products: [newProduct, ...state.products],
+          products: [newProduct, ...state.products.filter((p) => p.id !== newProduct.id)],
         }));
         get().addAuditLog('CREATE', 'PRODUCT', newProduct.id, null, newProduct);
+        broadcastSync('CATALOG_UPDATED');
+        try {
+          await fetch('/api/products/save', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ action: 'save', product: newProduct }),
+          });
+        } catch (err) {
+          console.warn('Failed to save product in MongoDB:', err);
+        }
         return newProduct;
       },
 
-      updateProduct: (id, updates) => {
+      updateProduct: async (id, updates) => {
         const before = get().products.find((p) => p.id === id);
         set((state) => ({
           products: state.products.map((p) =>
@@ -159,15 +187,33 @@ export const useCmsStore = create(
         }));
         const after = get().products.find((p) => p.id === id);
         get().addAuditLog('UPDATE', 'PRODUCT', id, before, after);
+        broadcastSync('CATALOG_UPDATED');
+        try {
+          await fetch('/api/products/save', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ action: 'save', product: after }),
+          });
+        } catch (err) {
+          console.warn('Failed to update product in MongoDB:', err);
+        }
         return after;
       },
 
-      deleteProduct: (id) => {
+      deleteProduct: async (id) => {
         const before = get().products.find((p) => p.id === id);
         set((state) => ({
           products: state.products.filter((p) => p.id !== id),
         }));
         get().addAuditLog('DELETE', 'PRODUCT', id, before, null);
+        broadcastSync('CATALOG_UPDATED');
+        try {
+          await fetch(`/api/products/save?id=${encodeURIComponent(id)}`, {
+            method: 'DELETE',
+          });
+        } catch (err) {
+          console.warn('Failed to delete product from MongoDB:', err);
+        }
       },
 
       bulkUpdateProductStatus: (ids, status) => {
@@ -177,9 +223,10 @@ export const useCmsStore = create(
           ),
         }));
         get().addAuditLog('BULK_STATUS_UPDATE', 'PRODUCT', ids.join(','), null, { status, count: ids.length });
+        broadcastSync('CATALOG_UPDATED');
       },
 
-      updateProductStock: (id, stock) => {
+      updateProductStock: async (id, stock) => {
         const before = get().products.find((p) => p.id === id);
         set((state) => ({
           products: state.products.map((p) =>
@@ -188,27 +235,57 @@ export const useCmsStore = create(
         }));
         const after = get().products.find((p) => p.id === id);
         get().addAuditLog('STOCK_UPDATE', 'PRODUCT', id, { stock: before?.stock }, { stock });
+        broadcastSync('INVENTORY_UPDATED', { id, stock });
+        try {
+          await fetch('/api/products/save', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ action: 'stock_update', id, stock }),
+          });
+        } catch (err) {
+          console.warn('Failed to update stock in MongoDB:', err);
+        }
       },
 
       // CATEGORY MUTATIONS
-      addCategory: (category) => {
+      addCategory: async (category) => {
         const newCat = { ...category, id: category.id || `cat-${Date.now()}`, count: 0 };
         set((state) => ({ categories: [...state.categories, newCat] }));
         get().addAuditLog('CREATE', 'CATEGORY', newCat.id, null, newCat);
+        broadcastSync('CATALOG_UPDATED');
+        try {
+          await fetch('/api/categories/save', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ action: 'save', category: newCat }),
+          });
+        } catch (err) {
+          console.warn('Failed to save category in MongoDB:', err);
+        }
         return newCat;
       },
 
-      updateCategory: (id, updates) => {
+      updateCategory: async (id, updates) => {
         const before = get().categories.find((c) => c.id === id);
         set((state) => ({
           categories: state.categories.map((c) => (c.id === id ? { ...c, ...updates } : c)),
         }));
         const after = get().categories.find((c) => c.id === id);
         get().addAuditLog('UPDATE', 'CATEGORY', id, before, after);
+        broadcastSync('CATALOG_UPDATED');
+        try {
+          await fetch('/api/categories/save', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ action: 'save', category: after }),
+          });
+        } catch (err) {
+          console.warn('Failed to update category in MongoDB:', err);
+        }
         return after;
       },
 
-      deleteCategory: (id, reassignToId = null) => {
+      deleteCategory: async (id, reassignToId = null) => {
         const before = get().categories.find((c) => c.id === id);
         set((state) => ({
           categories: state.categories.filter((c) => c.id !== id),
@@ -217,15 +294,259 @@ export const useCmsStore = create(
             : state.products,
         }));
         get().addAuditLog('DELETE', 'CATEGORY', id, before, { reassignToId });
+        broadcastSync('CATALOG_UPDATED');
+        try {
+          await fetch(`/api/categories/save?id=${encodeURIComponent(id)}`, {
+            method: 'DELETE',
+          });
+        } catch (err) {
+          console.warn('Failed to delete category from MongoDB:', err);
+        }
       },
 
-      reorderCategories: (reordered) => {
+      reorderCategories: async (reordered) => {
         set({ categories: reordered });
         get().addAuditLog('REORDER', 'CATEGORY', 'ALL', null, { order: reordered.map((c) => c.id) });
+        broadcastSync('CATALOG_UPDATED');
+        try {
+          await fetch('/api/categories/save', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ action: 'reorder', categories: reordered }),
+          });
+        } catch (err) {
+          console.warn('Failed to reorder categories in MongoDB:', err);
+        }
       },
 
-      // ORDER MUTATIONS
-      updateOrderStatus: (orderId, fulfillmentStatus, paymentStatus) => {
+      // ORDER MUTATIONS & LIVE SYNC
+      fetchOrders: async (silent = false) => {
+        if (!silent) set({ isSyncing: true });
+        try {
+          const res = await fetch('/api/orders/list');
+          if (res.ok) {
+            const data = await res.json();
+            if (data.success && Array.isArray(data.orders)) {
+              set({ orders: data.orders, lastSyncedAt: new Date(), isSyncing: false });
+              return data.orders;
+            }
+          }
+        } catch (err) {
+          console.warn('Failed to fetch orders from MongoDB:', err);
+        }
+        set({ isSyncing: false });
+        return get().orders;
+      },
+
+      fetchProducts: async (silent = false) => {
+        if (!silent) set({ isSyncing: true });
+        try {
+          const res = await fetch('/api/products/list');
+          if (res.ok) {
+            const data = await res.json();
+            if (data.success && Array.isArray(data.products) && data.products.length > 0) {
+              set({ products: data.products, isSyncing: false });
+              return data.products;
+            }
+          }
+        } catch (err) {
+          console.warn('Failed to fetch products from MongoDB:', err);
+        }
+        set({ isSyncing: false });
+        return get().products;
+      },
+
+      fetchCategories: async () => {
+        try {
+          const res = await fetch('/api/categories/list');
+          if (res.ok) {
+            const data = await res.json();
+            if (data.success && Array.isArray(data.categories) && data.categories.length > 0) {
+              set({ categories: data.categories });
+              return data.categories;
+            }
+          }
+        } catch (err) {
+          console.warn('Failed to fetch categories from MongoDB:', err);
+        }
+        return get().categories;
+      },
+
+      fetchCoupons: async () => {
+        try {
+          const res = await fetch('/api/coupons/list');
+          if (res.ok) {
+            const data = await res.json();
+            if (data.success && Array.isArray(data.coupons) && data.coupons.length > 0) {
+              set({ coupons: data.coupons });
+              return data.coupons;
+            }
+          }
+        } catch (err) {
+          console.warn('Failed to fetch coupons from MongoDB:', err);
+        }
+        return get().coupons;
+      },
+
+      fetchReviews: async () => {
+        try {
+          const res = await fetch('/api/reviews/list?status=all');
+          if (res.ok) {
+            const data = await res.json();
+            if (data.success && Array.isArray(data.reviews) && data.reviews.length > 0) {
+              set({ reviews: data.reviews });
+              return data.reviews;
+            }
+          }
+        } catch (err) {
+          console.warn('Failed to fetch reviews from MongoDB:', err);
+        }
+        return get().reviews;
+      },
+
+      fetchHomepageSections: async () => {
+        try {
+          const res = await fetch('/api/settings/homepage');
+          if (res.ok) {
+            const data = await res.json();
+            if (data.success && Array.isArray(data.sections) && data.sections.length > 0) {
+              set({ homepageSections: data.sections });
+              return data.sections;
+            }
+          }
+        } catch (err) {
+          console.warn('Failed to fetch homepage sections from MongoDB:', err);
+        }
+        return get().homepageSections;
+      },
+
+      fetchStoreSettings: async () => {
+        try {
+          const res = await fetch('/api/settings/store');
+          if (res.ok) {
+            const data = await res.json();
+            if (data.success && data.settings) {
+              set({ storeSettings: { ...get().storeSettings, ...data.settings } });
+              return data.settings;
+            }
+          }
+        } catch (err) {
+          console.warn('Failed to fetch store settings from MongoDB:', err);
+        }
+        return get().storeSettings;
+      },
+
+      fetchCustomers: async () => {
+        try {
+          const res = await fetch('/api/customers/list');
+          if (res.ok) {
+            const data = await res.json();
+            if (data.success && Array.isArray(data.customers)) {
+              set({ customers: data.customers });
+              return data.customers;
+            }
+          }
+        } catch (err) {
+          console.warn('Failed to fetch customers from MongoDB:', err);
+        }
+        return get().customers;
+      },
+
+      fetchLiveAdminData: async (silent = false) => {
+        if (!silent) set({ isSyncing: true });
+        try {
+          const prevOrders = get().orders;
+          const [ordersRes, custRes, prodRes, catRes, revRes, homeRes, storeRes] = await Promise.all([
+            fetch('/api/orders/list').catch(() => null),
+            fetch('/api/customers/list').catch(() => null),
+            fetch('/api/products/list').catch(() => null),
+            fetch('/api/categories/list').catch(() => null),
+            fetch('/api/reviews/list?status=all').catch(() => null),
+            fetch('/api/settings/homepage').catch(() => null),
+            fetch('/api/settings/store').catch(() => null),
+          ]);
+
+          let latestNewOrder = null;
+
+          if (ordersRes && ordersRes.ok) {
+            const data = await ordersRes.json();
+            if (data.success && Array.isArray(data.orders)) {
+              if (prevOrders.length > 0 && data.orders.length > prevOrders.length) {
+                const prevIds = new Set(prevOrders.map((o) => o.id));
+                const newItems = data.orders.filter((o) => !prevIds.has(o.id));
+                if (newItems.length > 0) {
+                  latestNewOrder = newItems[0];
+                }
+              }
+              set({ orders: data.orders });
+            }
+          }
+
+          if (custRes && custRes.ok) {
+            const custData = await custRes.json();
+            if (custData.success && Array.isArray(custData.customers)) {
+              set({ customers: custData.customers });
+            }
+          }
+
+          if (prodRes && prodRes.ok) {
+            const prodData = await prodRes.json();
+            if (prodData.success && Array.isArray(prodData.products) && prodData.products.length > 0) {
+              set({ products: prodData.products });
+            }
+          }
+
+          if (catRes && catRes.ok) {
+            const catData = await catRes.json();
+            if (catData.success && Array.isArray(catData.categories) && catData.categories.length > 0) {
+              set({ categories: catData.categories });
+            }
+          }
+
+          if (revRes && revRes.ok) {
+            const revData = await revRes.json();
+            if (revData.success && Array.isArray(revData.reviews) && revData.reviews.length > 0) {
+              set({ reviews: revData.reviews });
+            }
+          }
+
+          if (homeRes && homeRes.ok) {
+            const homeData = await homeRes.json();
+            if (homeData.success && Array.isArray(homeData.sections) && homeData.sections.length > 0) {
+              set({ homepageSections: homeData.sections });
+            }
+          }
+
+          if (storeRes && storeRes.ok) {
+            const storeData = await storeRes.json();
+            if (storeData.success && storeData.settings) {
+              set({ storeSettings: { ...get().storeSettings, ...storeData.settings } });
+            }
+          }
+
+          set({
+            lastSyncedAt: new Date(),
+            isSyncing: false,
+            ...(latestNewOrder && { newOrderAlert: latestNewOrder }),
+          });
+
+          return { success: true, latestNewOrder };
+        } catch (err) {
+          console.warn('Live admin data sync error:', err);
+          set({ isSyncing: false });
+          return { success: false, error: err.message };
+        }
+      },
+
+      addOrder: (order) => {
+        set((state) => ({
+          orders: [order, ...state.orders.filter((o) => o.id !== order.id)],
+          newOrderAlert: order,
+          lastSyncedAt: new Date(),
+        }));
+      },
+
+      updateOrderStatus: async (orderId, fulfillmentStatus, paymentStatus) => {
         const before = get().orders.find((o) => o.id === orderId);
         set((state) => ({
           orders: state.orders.map((o) => {
@@ -240,9 +561,20 @@ export const useCmsStore = create(
         }));
         const after = get().orders.find((o) => o.id === orderId);
         get().addAuditLog('STATUS_CHANGE', 'ORDER', orderId, before, after);
+
+        // Sync to MongoDB Atlas
+        try {
+          await fetch('/api/orders/update', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ orderId, fulfillmentStatus, paymentStatus }),
+          });
+        } catch (err) {
+          console.warn('Failed to sync status update to MongoDB:', err);
+        }
       },
 
-      updateOrderShipment: (orderId, shipmentData) => {
+      updateOrderShipment: async (orderId, shipmentData) => {
         const before = get().orders.find((o) => o.id === orderId);
         set((state) => ({
           orders: state.orders.map((o) =>
@@ -251,29 +583,63 @@ export const useCmsStore = create(
         }));
         const after = get().orders.find((o) => o.id === orderId);
         get().addAuditLog('UPDATE_SHIPMENT', 'ORDER', orderId, before?.shipment, after?.shipment);
+
+        // Sync to MongoDB Atlas
+        try {
+          await fetch('/api/orders/update', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ orderId, shipment: { ...before?.shipment, ...shipmentData } }),
+          });
+        } catch (err) {
+          console.warn('Failed to sync shipment update to MongoDB:', err);
+        }
       },
 
-      updateOrderNotes: (orderId, internalNotes) => {
+      updateOrderNotes: async (orderId, internalNotes) => {
         set((state) => ({
           orders: state.orders.map((o) => (o.id === orderId ? { ...o, internalNotes } : o)),
         }));
         get().addAuditLog('UPDATE_NOTES', 'ORDER', orderId, null, { internalNotes });
+
+        // Sync to MongoDB Atlas
+        try {
+          await fetch('/api/orders/update', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ orderId, internalNotes }),
+          });
+        } catch (err) {
+          console.warn('Failed to sync notes to MongoDB:', err);
+        }
       },
 
-      cancelOrder: (orderId, reason) => {
+      cancelOrder: async (orderId, reason) => {
         const before = get().orders.find((o) => o.id === orderId);
+        const updatedNotes = `${before?.internalNotes || ''}\n[CANCELLED]: ${reason}`.trim();
         set((state) => ({
           orders: state.orders.map((o) =>
             o.id === orderId
               ? {
                   ...o,
                   fulfillmentStatus: 'cancelled',
-                  internalNotes: `${o.internalNotes || ''}\n[CANCELLED]: ${reason}`.trim(),
+                  internalNotes: updatedNotes,
                 }
               : o
           ),
         }));
         get().addAuditLog('CANCEL', 'ORDER', orderId, before, { reason });
+
+        // Sync to MongoDB Atlas
+        try {
+          await fetch('/api/orders/update', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ orderId, fulfillmentStatus: 'cancelled', internalNotes: updatedNotes }),
+          });
+        } catch (err) {
+          console.warn('Failed to sync cancel to MongoDB:', err);
+        }
       },
 
       issueRefund: (orderId, amountPaise, reason) => {
@@ -315,7 +681,7 @@ export const useCmsStore = create(
       },
 
       // REVIEWS MUTATIONS
-      updateReviewStatus: (reviewId, status, reply) => {
+      updateReviewStatus: async (reviewId, status, reply) => {
         const before = get().reviews.find((r) => r.id === reviewId);
         set((state) => ({
           reviews: state.reviews.map((r) =>
@@ -329,14 +695,32 @@ export const useCmsStore = create(
           ),
         }));
         get().addAuditLog('MODERATE', 'REVIEW', reviewId, before, { status, reply });
+        broadcastSync('REVIEWS_UPDATED');
+        try {
+          await fetch('/api/reviews/update', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ id: reviewId, status, reply }),
+          });
+        } catch (err) {
+          console.warn('Failed to sync review update to MongoDB:', err);
+        }
       },
 
-      deleteReview: (reviewId) => {
+      deleteReview: async (reviewId) => {
         const before = get().reviews.find((r) => r.id === reviewId);
         set((state) => ({
           reviews: state.reviews.filter((r) => r.id !== reviewId),
         }));
         get().addAuditLog('DELETE', 'REVIEW', reviewId, before, null);
+        broadcastSync('REVIEWS_UPDATED');
+        try {
+          await fetch(`/api/reviews/update?id=${encodeURIComponent(reviewId)}`, {
+            method: 'DELETE',
+          });
+        } catch (err) {
+          console.warn('Failed to delete review from MongoDB:', err);
+        }
       },
 
       // MARKETING: COUPONS
@@ -371,10 +755,20 @@ export const useCmsStore = create(
       },
 
       // HOMEPAGE SECTIONS
-      updateHomepageSections: (sections) => {
+      updateHomepageSections: async (sections) => {
         const before = get().homepageSections;
         set({ homepageSections: sections });
         get().addAuditLog('UPDATE', 'HOMEPAGE', 'SECTIONS', before, sections);
+        broadcastSync('HOMEPAGE_UPDATED', { sections });
+        try {
+          await fetch('/api/settings/homepage', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ sections }),
+          });
+        } catch (err) {
+          console.warn('Failed to save homepage sections to MongoDB:', err);
+        }
       },
 
       updateHomepageSectionById: (id, updates) => {
@@ -456,10 +850,20 @@ export const useCmsStore = create(
       },
 
       // SETTINGS
-      updateStoreSettings: (settings) => {
+      updateStoreSettings: async (settings) => {
         const before = get().storeSettings;
         set({ storeSettings: { ...before, ...settings } });
         get().addAuditLog('UPDATE', 'STORE_SETTINGS', 'CONFIG', before, settings);
+        broadcastSync('STORE_SETTINGS_UPDATED', { settings });
+        try {
+          await fetch('/api/settings/store', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(settings),
+          });
+        } catch (err) {
+          console.warn('Failed to save store settings to MongoDB:', err);
+        }
       },
 
       updatePaymentSettings: (settings) => {

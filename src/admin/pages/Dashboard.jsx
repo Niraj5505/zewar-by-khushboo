@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import {
   DollarSign,
@@ -34,8 +34,13 @@ export const Dashboard = () => {
 
   const products = useCmsStore((s) => s.products);
   const orders = useCmsStore((s) => s.orders);
+  const fetchOrders = useCmsStore((s) => s.fetchOrders);
   const reviews = useCmsStore((s) => s.reviews);
   const updateProductStock = useCmsStore((s) => s.updateProductStock);
+
+  useEffect(() => {
+    fetchOrders();
+  }, [fetchOrders]);
 
   // Computed metrics
   const totalRevenuePaise = orders
@@ -177,11 +182,10 @@ export const Dashboard = () => {
                 key={days}
                 type="button"
                 onClick={() => setChartRange(days)}
-                className={`px-3 py-1 rounded-[2px] font-medium transition-colors ${
-                  chartRange === days
+                className={`px-3 py-1 rounded-[2px] font-medium transition-colors ${chartRange === days
                     ? 'bg-espresso text-ivory font-semibold'
                     : 'text-espresso/70 hover:text-espresso hover:bg-sand/30'
-                }`}
+                  }`}
               >
                 Last {days} Days
               </button>
@@ -283,8 +287,8 @@ export const Dashboard = () => {
                     >
                       <td className="py-3 pr-3 font-semibold text-espresso">{o.id}</td>
                       <td className="py-3 pr-3 font-medium text-espresso">
-                        <div>{o.customer.name}</div>
-                        <div className="text-[11px] text-espresso/50">{o.customer.email}</div>
+                        <div>{o.customer?.name || o.shippingAddress?.name || 'Valued Patron'}</div>
+                        <div className="text-[11px] text-espresso/50">{o.customer?.email || o.shippingAddress?.phone || '—'}</div>
                       </td>
                       <td className="py-3 pr-3 font-medium text-espresso">
                         {formatINR(o.pricing?.grandTotalPaise)}

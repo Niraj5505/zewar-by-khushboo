@@ -50,11 +50,15 @@ export const adminApi = {
   // Orders
   async getOrders() {
     await delay();
-    return useCmsStore.getState().orders;
+    return useCmsStore.getState().fetchOrders();
   },
   async getOrder(id) {
     await delay();
-    const order = useCmsStore.getState().orders.find((o) => o.id === id);
+    let order = useCmsStore.getState().orders.find((o) => o.id === id);
+    if (!order) {
+      await useCmsStore.getState().fetchOrders();
+      order = useCmsStore.getState().orders.find((o) => o.id === id);
+    }
     if (!order) throw new Error('Order not found');
     return order;
   },

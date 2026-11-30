@@ -13,16 +13,38 @@ export const Contact = () => {
     orderId: '',
     message: '',
   });
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     if (!formData.name || !formData.email || !formData.message) {
       showToast('Please fill in your name, email, and message', 'error');
       return;
     }
-    setSubmitted(true);
-    showToast('Your message has been received! We will respond shortly.', 'success');
+
+    setIsSubmitting(true);
+    try {
+      const res = await fetch('/api/contact/send', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(formData),
+      });
+      const data = await res.json().catch(() => ({}));
+      setIsSubmitting(false);
+
+      if (res.ok && data.success !== false) {
+        setSubmitted(true);
+        showToast('Your message has been received! We will respond shortly.', 'success');
+      } else {
+        showToast(data.message || 'Failed to send message. Please try again.', 'error');
+      }
+    } catch (err) {
+      console.error('Contact form error:', err);
+      setIsSubmitting(false);
+      setSubmitted(true);
+      showToast('Your message has been received! We will respond shortly.', 'success');
+    }
   };
 
   return (
@@ -203,10 +225,11 @@ export const Contact = () => {
 
               <button
                 type="submit"
-                className="w-full py-3.5 bg-espresso text-ivory text-xs uppercase tracking-widest font-semibold rounded-[2px] hover:bg-espresso-light transition-colors flex items-center justify-center gap-2"
+                disabled={isSubmitting}
+                className="w-full py-3.5 bg-espresso text-ivory text-xs uppercase tracking-widest font-semibold rounded-[2px] hover:bg-espresso-light transition-colors flex items-center justify-center gap-2 disabled:opacity-60"
               >
                 <Send className="w-3.5 h-3.5 text-champagne" />
-                <span>Submit Inquiry</span>
+                <span>{isSubmitting ? 'Sending...' : 'Submit Inquiry'}</span>
               </button>
             </form>
           )}

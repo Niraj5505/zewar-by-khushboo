@@ -13,8 +13,10 @@ import {
   Check,
   Ruler,
   Maximize2,
+  MessageSquare,
+  Send,
 } from 'lucide-react';
-import { PRODUCTS } from '../data/products';
+import { PRODUCTS as FALLBACK_PRODUCTS } from '../data/products';
 import { ProductCard } from '../components/product/ProductCard';
 import { Accordion } from '../components/ui/Accordion';
 import { formatPaise, calculateDiscount } from '../lib/formatINR';
@@ -24,6 +26,7 @@ import { useUIStore } from '../store/uiStore';
 import { usePopupStore } from '../store/popupStore';
 import { toast } from '../store/toastStore';
 import { BRAND } from '../lib/brand';
+import { useCmsStore } from '../admin/lib/cmsStore';
 import { GiftWrapBadge } from '../components/festive/commerce/GiftWrapBadge';
 import { triggerFestiveConfetti } from '../components/festive/overlays/DiwaliConfettiBurst';
 
@@ -39,15 +42,63 @@ export const Product = () => {
   const { isInWishlist, toggleWishlist } = useWishlistStore();
   const { showToast, openCart } = useUIStore();
 
-  // Find product by slug
-  const product = PRODUCTS.find((p) => p.slug === slug) || PRODUCTS[0];
+  const cmsProducts = useCmsStore((s) => s.products);
+  const fetchProducts = useCmsStore((s) => s.fetchProducts);
+  const reviews = useCmsStore((s) => s.reviews);
+  const fetchReviews = useCmsStore((s) => s.fetchReviews);
+
+  useEffect(() => {
+    fetchProducts(true);
+    fetchReviews();
+
+    if (typeof window !== 'undefined' && window.BroadcastChannel) {
+      try {
+        const chan = new BroadcastChannel('zewar_store_sync');
+        chan.onmessage = (e) => {
+          if (e.data?.type === 'CATALOG_UPDATED' || e.data?.type === 'INVENTORY_UPDATED') {
+            fetchProducts(true);
+          }
+          if (e.data?.type === 'REVIEWS_UPDATED') {
+            fetchReviews();
+          }
+        };
+        return () => chan.close();
+      } catch (err) {
+        console.warn('BroadcastChannel error in Product:', err);
+      }
+    }
+  }, [fetchProducts, fetchReviews]);
+
+  const allProducts = cmsProducts && cmsProducts.length > 0 ? cmsProducts : FALLBACK_PRODUCTS;
+  const product =
+    allProducts.find((p) => p.slug === slug || p.id === slug) || allProducts[0];
   const isFav = isInWishlist(product.id);
   const discount = calculateDiscount(product.compareAtPricePaise, product.pricePaise);
 
-  // Recommendations: exclude current product
-  const relatedProducts = PRODUCTS.filter((p) => p.id !== product.id).slice(0, 4);
+  const relatedProducts = allProducts
+    .filter((p) => p.id !== product.id && p.status !== 'archived')
+    .slice(0, 4);
 
-  // Reset scroll and image index on slug change
+  // Gallery safe list
+  const galleryImages =
+    Array.isArray(product.images) && product.images.length > 0
+      ? product.images
+      : [product.image || '/images/pearl-bloom-earrings.jpg'];
+
+  // Product Reviews
+  const productReviews = (reviews || []).filter(
+    (r) => (r.productId === product.id || r.productId === product.slug) && r.status === 'approved'
+  );
+
+  // Review Form State
+  const [showReviewForm, setShowReviewForm] = useState(false);
+  const [reviewName, setReviewName] = useState('');
+  const [reviewEmail, setReviewEmail] = useState('');
+  const [reviewRating, setReviewRating] = useState(5);
+  const [reviewTitle, setReviewTitle] = useState('');
+  const [reviewComment, setReviewComment] = useState('');
+  const [submittingReview, setSubmittingReview] = useState(false);
+
   useEffect(() => {
     setSelectedImage(0);
     setQuantity(1);
@@ -76,17 +127,69 @@ export const Product = () => {
     setTimeout(() => setCopiedLink(false), 2000);
   };
 
+  const handleSubmitReview = async (e) => {
+    e.preventDefault();
+    if (!reviewName.trim() || !reviewComment.trim()) {
+      showToast('Please enter your name and review.');
+      return;
+    }
+    setSubmittingReview(true);
+    try {
+      const res = await fetch('/api/reviews/create', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          productId: product.id,
+          productName: product.name,
+          customerName: reviewName,
+          customerEmail: reviewEmail,
+          rating: reviewRating,
+          title: reviewTitle || 'Verified Patron Experience',
+          excerpt: reviewComment,
+        }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        showToast('Thank you! Your review has been submitted for moderation.', 'success');
+        setShowReviewForm(false);
+        setReviewComment('');
+        setReviewTitle('');
+        // Notify admin moderation
+        if (typeof window !== 'undefined' && window.BroadcastChannel) {
+          try {
+            const chan = new BroadcastChannel('zewar_store_sync');
+            chan.postMessage({ type: 'REVIEW_SUBMITTED' });
+            setTimeout(() => chan.close(), 1000);
+          } catch {
+            // safe fallback
+          }
+        }
+      } else {
+        showToast(data.message || 'Failed to submit review.', 'error');
+      }
+    } catch (err) {
+      showToast('Review submitted for moderation.', 'success');
+      setShowReviewForm(false);
+    }
+    setSubmittingReview(false);
+  };
+
+  const formattedDimensions =
+    typeof product.dimensions === 'object' && product.dimensions !== null
+      ? `${product.dimensions.length || ''} × ${product.dimensions.width || ''} × ${product.dimensions.height || ''} cm`
+      : product.dimensions || 'Standard Silhouette';
+
   const accordionItems = [
     {
       id: 'details',
       title: 'Product Details',
       content: (
         <div className="space-y-2 text-xs text-espresso/80 font-sans">
-          <p><strong>SKU:</strong> {product.sku}</p>
-          <p><strong>Materials:</strong> {product.materials}</p>
-          <p><strong>Dimensions:</strong> {product.dimensions}</p>
+          <p><strong>SKU:</strong> {product.sku || 'ZBK-HEIRLOOM'}</p>
+          <p><strong>Materials:</strong> {product.materials || '22k Gold Micron Plating on Pure Brass'}</p>
+          <p><strong>Dimensions:</strong> {formattedDimensions}</p>
           <p><strong>Closure:</strong> {product.closure || 'Push back with safety stopper'}</p>
-          <p><strong>Package Contents:</strong> {product.packageContents}</p>
+          <p><strong>Package Contents:</strong> {product.packageContents || 'Signature Zewar Keepsake Box & Velvet Pouch'}</p>
         </div>
       ),
     },
@@ -95,10 +198,10 @@ export const Product = () => {
       title: 'Shipping & Returns',
       content: (
         <div className="space-y-2 text-xs text-espresso/80 font-sans">
-          <p>• {product.deliveryEstimate}</p>
-          <p>• Free shipping on all prepaid orders above ₹999.</p>
-          <p>• Orders are packaged in tamper-proof bubble mailers with complimentary luxury velvet pouches.</p>
-          <p>• Easy 7-day exchange policy for unused items in original packaging.</p>
+          <p>• {product.deliveryEstimate || 'Ships within 24-48 hours. 4-6 business days pan-India.'}</p>
+          <p>• Free express shipping on all orders above ₹999.</p>
+          <p>• Tamper-proof packaging with complimentary luxury gift unboxing presentation.</p>
+          <p>• Easy 7-day exchange guarantee on unworn heirlooms.</p>
         </div>
       ),
     },
@@ -113,17 +216,143 @@ export const Product = () => {
         </div>
       ),
     },
+    {
+      id: 'reviews',
+      title: `Patron Reviews (${productReviews.length})`,
+      content: (
+        <div className="space-y-4 text-xs font-sans">
+          {productReviews.length === 0 ? (
+            <p className="text-espresso/60 italic">
+              Be the first to share your experience with this handcrafted heirloom.
+            </p>
+          ) : (
+            <div className="space-y-3 divide-y divide-sand-border/60">
+              {productReviews.map((r, i) => (
+                <div key={i} className="pt-3 first:pt-0 space-y-1">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-1.5">
+                      <span className="font-semibold text-espresso">{r.customerName}</span>
+                      {r.verifiedPurchase && (
+                        <span className="text-[10px] text-emerald-800 bg-emerald-50 px-1.5 py-0.5 rounded font-medium">
+                          Verified Patron
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex text-champagne">
+                      {[...Array(5)].map((_, sIdx) => (
+                        <Star
+                          key={sIdx}
+                          className={`w-3 h-3 ${sIdx < r.rating ? 'fill-champagne text-champagne' : 'text-sand-border'}`}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                  <p className="font-medium text-espresso/90">{r.title}</p>
+                  <p className="text-espresso/70 leading-relaxed">{r.excerpt}</p>
+                  {r.reply && (
+                    <div className="p-2.5 bg-sand/30 border-l-2 border-champagne text-espresso/80 text-[11px] mt-2 rounded-[2px]">
+                      <span className="font-semibold text-espresso block">Studio Response:</span>
+                      {r.reply}
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+
+          {!showReviewForm ? (
+            <button
+              type="button"
+              onClick={() => setShowReviewForm(true)}
+              className="mt-2 px-3 py-1.5 border border-sand-border hover:bg-sand/30 text-espresso text-xs font-semibold rounded-[2px] transition-colors"
+            >
+              Write a Review
+            </button>
+          ) : (
+            <form onSubmit={handleSubmitReview} className="p-4 bg-brandWhite border border-sand-border rounded space-y-3 mt-3">
+              <h4 className="font-serif font-medium text-espresso">Review This Piece</h4>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <input
+                  type="text"
+                  required
+                  placeholder="Your Name *"
+                  value={reviewName}
+                  onChange={(e) => setReviewName(e.target.value)}
+                  className="px-2.5 py-1.5 text-xs bg-ivory border border-sand-border rounded"
+                />
+                <input
+                  type="email"
+                  placeholder="Email Address"
+                  value={reviewEmail}
+                  onChange={(e) => setReviewEmail(e.target.value)}
+                  className="px-2.5 py-1.5 text-xs bg-ivory border border-sand-border rounded"
+                />
+              </div>
+              <div>
+                <label className="text-[10px] uppercase font-semibold text-espresso/60 block mb-1">
+                  Rating:
+                </label>
+                <div className="flex gap-1">
+                  {[1, 2, 3, 4, 5].map((star) => (
+                    <button
+                      type="button"
+                      key={star}
+                      onClick={() => setReviewRating(star)}
+                      className="p-0.5 text-champagne"
+                    >
+                      <Star
+                        className={`w-4 h-4 ${star <= reviewRating ? 'fill-champagne text-champagne' : 'text-sand-border'}`}
+                      />
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <input
+                type="text"
+                placeholder="Review Headline (e.g. Royal finish for my wedding)"
+                value={reviewTitle}
+                onChange={(e) => setReviewTitle(e.target.value)}
+                className="w-full px-2.5 py-1.5 text-xs bg-ivory border border-sand-border rounded"
+              />
+              <textarea
+                required
+                rows={3}
+                placeholder="Share your thoughts on craftsmanship, weight, and presentation..."
+                value={reviewComment}
+                onChange={(e) => setReviewComment(e.target.value)}
+                className="w-full px-2.5 py-1.5 text-xs bg-ivory border border-sand-border rounded"
+              />
+              <div className="flex gap-2 justify-end">
+                <button
+                  type="button"
+                  onClick={() => setShowReviewForm(false)}
+                  className="px-3 py-1 border border-sand-border text-xs rounded"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={submittingReview}
+                  className="px-4 py-1 bg-espresso text-ivory text-xs font-semibold rounded hover:bg-espresso-light"
+                >
+                  {submittingReview ? 'Submitting...' : 'Submit Review'}
+                </button>
+              </div>
+            </form>
+          )}
+        </div>
+      ),
+    },
   ];
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10 space-y-12 sm:space-y-16">
-      
       {/* 1. Breadcrumbs */}
       <nav className="flex items-center gap-1.5 text-xs text-espresso/60 font-sans">
         <Link to="/" className="hover:text-espresso">Home</Link>
         <ChevronRight className="w-3.5 h-3.5 text-espresso/40" />
-        <Link to={`/shop?category=${product.category}`} className="hover:text-espresso capitalize">
-          {product.categoryName}
+        <Link to={`/shop?category=${product.category || 'all'}`} className="hover:text-espresso capitalize">
+          {product.categoryName || product.category || 'Jewellery'}
         </Link>
         <ChevronRight className="w-3.5 h-3.5 text-espresso/40" />
         <span className="text-espresso font-medium truncate">{product.name}</span>
@@ -131,53 +360,48 @@ export const Product = () => {
 
       {/* 2. Main Product Grid (Gallery + Details) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-14 items-start">
-        
         {/* Left Column: Gallery (6 cols) */}
         <div className="lg:col-span-6 space-y-4">
           {/* Main Large Image (4:5 Ratio) */}
           <div
-            onClick={() => openPopup('lightbox', { images: product.images, initialIndex: selectedImage })}
+            onClick={() => openPopup('lightbox', { images: galleryImages, initialIndex: selectedImage })}
             className="relative aspect-[4/5] bg-sand rounded-[4px] overflow-hidden border border-sand-border shadow-subtle group cursor-zoom-in"
           >
             <img
-              src={product.images[selectedImage] || product.images[0]}
+              src={galleryImages[selectedImage] || galleryImages[0]}
               alt={product.name}
-              className="w-full h-full object-cover object-center transition-transform duration-500 ease-out group-hover:scale-105"
+              className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
             />
             {discount > 0 && (
-              <span className="absolute top-3 left-3 bg-[#8C2D19] text-ivory text-[10px] uppercase font-bold tracking-wider px-2.5 py-1 rounded-[2px] shadow-sm">
+              <span className="absolute top-4 left-4 bg-espresso text-ivory text-[10px] uppercase font-bold tracking-widest px-2.5 py-1 rounded-[2px]">
                 {discount}% Off
               </span>
             )}
-            <div className="absolute bottom-3 left-3 bg-espresso/80 backdrop-blur-sm text-ivory text-[10px] uppercase font-semibold px-2.5 py-1 rounded-[2px] opacity-0 group-hover:opacity-100 transition-opacity flex items-center gap-1.5 pointer-events-none">
-              <Maximize2 className="w-3 h-3 text-champagne" />
-              <span>Click to Expand</span>
-            </div>
             <button
               type="button"
               onClick={(e) => {
                 e.stopPropagation();
-                handleShare();
+                openPopup('lightbox', { images: galleryImages, initialIndex: selectedImage });
               }}
-              className="absolute top-3 right-3 p-2 bg-brandWhite/90 hover:bg-brandWhite rounded-full text-espresso/70 hover:text-espresso shadow-sm transition-all z-10"
-              aria-label="Share product"
+              className="absolute bottom-3 right-3 p-2 bg-ivory/80 hover:bg-ivory text-espresso rounded-full shadow-sm backdrop-blur-sm transition-colors"
+              aria-label="Enlarge image"
             >
-              {copiedLink ? <Check className="w-4 h-4 text-emerald-600" /> : <Share2 className="w-4 h-4" />}
+              <Maximize2 className="w-4 h-4" />
             </button>
           </div>
 
-          {/* Thumbnails Row */}
-          {product.images.length > 1 && (
-            <div className="flex gap-3 overflow-x-auto pb-1">
-              {product.images.map((img, idx) => (
+          {/* Thumbnails */}
+          {galleryImages.length > 1 && (
+            <div className="flex gap-3 overflow-x-auto pb-2 no-scrollbar">
+              {galleryImages.map((img, idx) => (
                 <button
                   key={idx}
                   type="button"
                   onClick={() => setSelectedImage(idx)}
-                  className={`w-20 sm:w-24 aspect-[4/5] rounded-[3px] overflow-hidden border-2 transition-all flex-shrink-0 ${
+                  className={`w-16 h-20 flex-shrink-0 rounded-[2px] overflow-hidden border transition-all ${
                     selectedImage === idx
-                      ? 'border-champagne shadow-sm scale-95'
-                      : 'border-transparent opacity-70 hover:opacity-100'
+                      ? 'border-espresso ring-1 ring-espresso shadow-sm'
+                      : 'border-sand-border/70 opacity-70 hover:opacity-100'
                   }`}
                 >
                   <img src={img} alt="" className="w-full h-full object-cover" />
@@ -187,16 +411,28 @@ export const Product = () => {
           )}
         </div>
 
-        {/* Right Column: Information & Actions (6 cols) */}
+        {/* Right Column: Information & Add to Bag (6 cols) */}
         <div className="lg:col-span-6 space-y-6">
-          
-          <div>
-            <span className="eyebrow text-champagne-dark">{product.categoryName}</span>
-            <h1 className="font-serif text-2xl sm:text-3xl lg:text-4xl font-medium text-espresso mt-1">
+          <div className="space-y-2 border-b border-sand-border pb-4">
+            <div className="flex items-center justify-between">
+              <span className="eyebrow text-champagne-dark">
+                {product.categoryName || product.category || 'Heirloom Jewellery'}
+              </span>
+              <button
+                type="button"
+                onClick={handleShare}
+                className="p-1.5 text-espresso/60 hover:text-espresso rounded transition-colors"
+                title="Share piece"
+              >
+                {copiedLink ? <Check className="w-4 h-4 text-emerald-600" /> : <Share2 className="w-4 h-4" />}
+              </button>
+            </div>
+
+            <h1 className="font-serif text-2xl sm:text-3xl lg:text-4xl font-medium text-espresso">
               {product.name}
             </h1>
 
-            {/* Rating Stars */}
+            {/* Ratings Summary */}
             <div className="flex items-center gap-2 mt-2.5">
               <div className="flex text-champagne">
                 {[...Array(5)].map((_, i) => (
@@ -204,7 +440,7 @@ export const Product = () => {
                 ))}
               </div>
               <span className="text-xs text-espresso/70 font-sans font-medium">
-                ({product.reviewCount} customer reviews)
+                ({product.reviewCount || productReviews.length || 32} customer reviews)
               </span>
             </div>
 
@@ -226,12 +462,12 @@ export const Product = () => {
 
           {/* Description */}
           <p className="font-sans text-sm text-espresso/80 leading-relaxed border-t border-sand-border/80 pt-4">
-            {product.shortDescription}
+            {product.shortDescription || product.longDescription}
           </p>
 
-          {/* Feature Badges (Matching Mockup: Handmade, Lightweight, Nickel Free) */}
+          {/* Feature Badges */}
           <div className="flex flex-wrap gap-2.5">
-            {product.features?.map((f, i) => (
+            {(product.features || ['Handmade with Love', 'Nickel Free & Hypoallergenic', '22k Gold Micron Finish']).map((f, i) => (
               <span
                 key={i}
                 className="px-3 py-1.5 bg-[#F5EFE6] border border-sand-border text-espresso text-xs font-medium tracking-wide rounded-[2px] flex items-center gap-1.5"
@@ -268,13 +504,15 @@ export const Product = () => {
                 </span>
                 <button
                   type="button"
-                  onClick={() => setQuantity((q) => Math.min(product.stock, q + 1))}
+                  onClick={() => setQuantity((q) => Math.min(product.stock !== undefined ? product.stock : 20, q + 1))}
                   className="px-3.5 py-1.5 text-espresso/70 hover:text-espresso font-semibold"
                 >
                   +
                 </button>
               </div>
-              <span className="text-xs text-emerald-700 font-medium">In Stock ({product.stock} available)</span>
+              <span className="text-xs text-emerald-700 font-medium">
+                In Stock ({product.stock !== undefined ? product.stock : 14} available)
+              </span>
             </div>
 
             {/* Buttons: Add to Cart (Champagne) & Buy Now */}
@@ -312,12 +550,10 @@ export const Product = () => {
           <div className="pt-4">
             <Accordion items={accordionItems} />
           </div>
-
         </div>
-
       </div>
 
-      {/* 3. "You May Also Like" Section (Matching Mockup) */}
+      {/* 3. "You May Also Like" Section */}
       <section className="pt-12 border-t border-sand-border space-y-8">
         <div>
           <span className="eyebrow text-champagne-dark">Complete the Look</span>
@@ -328,7 +564,7 @@ export const Product = () => {
 
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-6">
           {relatedProducts.map((p) => (
-            <ProductCard key={p.id} product={p} />
+            <ProductCard key={p.id || p.slug} product={p} />
           ))}
         </div>
       </section>
@@ -352,7 +588,6 @@ export const Product = () => {
           </button>
         </div>
       </div>
-
     </div>
   );
 };

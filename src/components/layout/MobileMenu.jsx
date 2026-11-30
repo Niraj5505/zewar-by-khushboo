@@ -3,11 +3,13 @@ import { Link, useLocation } from 'react-router-dom';
 import { X, Phone, Mail, ChevronRight, Heart, ShoppingBag } from 'lucide-react';
 import { InstagramIcon } from '../ui/Icons';
 import { useUIStore } from '../../store/uiStore';
+import { useCmsStore } from '../../admin/lib/cmsStore';
 import { BRAND } from '../../lib/brand';
 import { cn } from '../../lib/cn';
 
 export const MobileMenu = () => {
   const { isMobileMenuOpen, closeMobileMenu, openCart } = useUIStore();
+  const categories = useCmsStore((s) => s.categories) || [];
   const location = useLocation();
 
   if (!isMobileMenuOpen) return null;
@@ -15,11 +17,10 @@ export const MobileMenu = () => {
   const links = [
     { name: 'Home', href: '/' },
     { name: 'Shop All', href: '/shop' },
-    { name: 'Earrings', href: '/shop?category=earrings' },
-    { name: 'Necklaces', href: '/shop?category=necklaces' },
-    { name: 'Bracelets', href: '/shop?category=bracelets' },
-    { name: 'Rings', href: '/shop?category=rings' },
-    { name: 'Pendants', href: '/shop?category=pendants' },
+    ...categories.map((c) => ({
+      name: c.name,
+      href: `/shop?category=${c.slug || c.id}`,
+    })),
     { name: 'About Zewar', href: '/about' },
     { name: 'Contact Us', href: '/contact' },
   ];

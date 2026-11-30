@@ -1,21 +1,59 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ShoppingBag, Eye, Calendar, Filter } from 'lucide-react';
+import { ShoppingBag, Eye, Calendar, Filter, RefreshCw } from 'lucide-react';
 import { PageHeader } from '../../components/PageHeader';
 import { DataTable } from '../../components/DataTable';
 import { StatusBadge } from '../../components/StatusBadge';
 import { useCmsStore } from '../../lib/cmsStore';
 import { formatINR } from '../../../lib/formatINR';
 
+const formatDateTime = (val) => {
+  if (!val) return 'Just now';
+  try {
+    const d = new Date(val);
+    if (isNaN(d.getTime())) return 'Recently';
+    return d.toLocaleString('en-IN', {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+  } catch {
+    return 'Recently';
+  }
+};
+
 export const OrderList = () => {
   const navigate = useNavigate();
   const orders = useCmsStore((s) => s.orders);
+  const fetchOrders = useCmsStore((s) => s.fetchOrders);
+  const isSyncing = useCmsStore((s) => s.isSyncing);
+
+  useEffect(() => {
+    fetchOrders();
+
+    // Cross-tab real-time sync listener
+    if (typeof window !== 'undefined' && window.BroadcastChannel) {
+      try {
+        const chan = new BroadcastChannel('zewar_store_sync');
+        chan.onmessage = (event) => {
+          if (event.data?.type === 'ORDER_PLACED' || event.data?.type === 'ORDER_UPDATED') {
+            fetchOrders(true);
+          }
+        };
+        return () => chan.close();
+      } catch (err) {
+        console.warn('BroadcastChannel error in OrderList:', err);
+      }
+    }
+  }, [fetchOrders]);
 
   const [paymentFilter, setPaymentFilter] = useState('all');
   const [fulfillmentFilter, setFulfillmentFilter] = useState('all');
 
   const filteredOrders = useMemo(() => {
-    return orders.filter((o) => {
+    return (orders || []).filter((o) => {
       if (paymentFilter !== 'all' && o.paymentStatus !== paymentFilter) return false;
       if (fulfillmentFilter !== 'all' && o.fulfillmentStatus !== fulfillmentFilter) return false;
       return true;
@@ -31,25 +69,23 @@ export const OrderList = () => {
     {
       key: 'date',
       header: 'Date & Time',
-      render: (date) => (
-        <span className="text-espresso/70">
-          {new Date(date).toLocaleDateString('en-IN', {
-            day: 'numeric',
-            month: 'short',
-            year: 'numeric',
-            hour: '2-digit',
-            minute: '2-digit',
-          })}
+      render: (date, row) => (
+        <span className="text-espresso/70 text-xs">
+          {formatDateTime(date || row.createdAt)}
         </span>
       ),
     },
     {
       key: 'customer',
       header: 'Customer',
-      render: (c) => (
+      render: (c, row) => (
         <div>
-          <p className="font-medium text-espresso">{c.name}</p>
-          <p className="text-[11px] text-espresso/50 font-sans">{c.phone}</p>
+          <p className="font-medium text-espresso text-xs">
+            {c?.name || row.shippingAddress?.name || 'Valued Patron'}
+          </p>
+          <p className="text-[11px] text-espresso/50 font-sans">
+            {c?.phone || row.shippingAddress?.phone || c?.email || '—'}
+          </p>
         </div>
       ),
     },
@@ -58,8 +94,8 @@ export const OrderList = () => {
       header: 'Items',
       sortable: false,
       render: (_, row) => (
-        <span className="text-espresso/80">
-          {row.items?.reduce((sum, item) => sum + item.qty, 0) || 1} items
+        <span className="text-espresso/80 text-xs">
+          {row.items?.reduce((sum, item) => sum + (item.qty || item.quantity || 1), 0) || 1} items
         </span>
       ),
     },
@@ -67,8 +103,8 @@ export const OrderList = () => {
       key: 'total',
       header: 'Total Amount',
       render: (_, row) => (
-        <span className="font-semibold text-espresso">
-          {formatINR(row.pricing?.grandTotalPaise)}
+        <span className="font-semibold text-espresso text-xs">
+          {formatINR(row.pricing?.grandTotalPaise || row.totalPaise || 0)}
         </span>
       ),
     },
@@ -129,6 +165,16 @@ export const OrderList = () => {
         <option value="delivered">Delivered</option>
         <option value="cancelled">Cancelled</option>
       </select>
+
+      <button
+        type="button"
+        onClick={() => fetchOrders()}
+        title="Sync orders with MongoDB"
+        className="px-2.5 py-1.5 bg-white border border-sand-border hover:bg-sand/30 rounded-[2px] text-xs text-espresso flex items-center gap-1 font-medium transition-colors"
+      >
+        <RefreshCw className={`w-3 h-3 text-champagne-dark ${isSyncing ? 'animate-spin' : ''}`} />
+        <span>Refresh</span>
+      </button>
     </div>
   );
 

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import {
   User,
@@ -29,6 +29,39 @@ export const Account = () => {
   const { user, addresses, logout, updateProfile, addAddress } = useAuthStore();
   const wishlistCount = useWishlistStore((state) => state.items.length);
   const [activeTab, setActiveTab] = useState('orders'); // 'orders' | 'addresses' | 'profile' | 'security'
+  const [userOrders, setUserOrders] = useState([]);
+
+  useEffect(() => {
+    async function fetchUserOrders() {
+      if (!user?.email) return;
+      try {
+        const res = await fetch(`/api/orders/list?email=${encodeURIComponent(user.email)}`);
+        if (res.ok) {
+          const data = await res.json();
+          if (data.success && Array.isArray(data.orders)) {
+            setUserOrders(data.orders);
+          }
+        }
+      } catch (err) {
+        console.warn('Failed to load user orders:', err);
+      }
+    }
+    fetchUserOrders();
+
+    if (typeof window !== 'undefined' && window.BroadcastChannel) {
+      try {
+        const chan = new BroadcastChannel('zewar_store_sync');
+        chan.onmessage = (e) => {
+          if (e.data?.type === 'ORDER_UPDATED' || e.data?.type === 'ORDER_PLACED') {
+            fetchUserOrders();
+          }
+        };
+        return () => chan.close();
+      } catch (err) {
+        console.warn('BroadcastChannel error in Account:', err);
+      }
+    }
+  }, [user?.email]);
 
   // Edit profile state
   const [isEditingProfile, setIsEditingProfile] = useState(false);
@@ -143,6 +176,59 @@ export const Account = () => {
     }
   ];
 
+  const displayOrders = useMemo(() => {
+    if (userOrders.length === 0) return mockOrders;
+    return userOrders.map((o) => {
+      const step =
+        o.fulfillmentStatus === 'delivered'
+          ? 4
+          : o.fulfillmentStatus === 'shipped'
+          ? 3
+          : o.fulfillmentStatus === 'processing'
+          ? 2
+          : 1;
+
+      const statusMap = {
+        unfulfilled: 'In Studio Packaging',
+        processing: 'In Studio Packaging',
+        shipped: 'In Transit',
+        delivered: 'Delivered',
+        cancelled: 'Cancelled',
+      };
+
+      let dateStr = 'Recently';
+      try {
+        const d = new Date(o.date || o.createdAt);
+        if (!isNaN(d.getTime())) {
+          dateStr = d.toLocaleDateString('en-IN', {
+            month: 'short',
+            day: 'numeric',
+            year: 'numeric',
+          });
+        }
+      } catch {
+        dateStr = 'Recently';
+      }
+
+      return {
+        id: o.id,
+        date: dateStr,
+        status: statusMap[o.fulfillmentStatus] || o.fulfillmentStatus || 'Confirmed',
+        courier: o.shipment?.courier || 'BlueDart Insured Air Express',
+        trackingNumber: o.shipment?.trackingNumber || (o.id ? `BD-AIR-${o.id.replace(/\D/g, '')}` : 'Manifest Pending'),
+        estDelivery: o.shipment?.estimatedDelivery || '4-6 business days',
+        step,
+        totalPaise: o.pricing?.grandTotalPaise || o.totalPaise || 0,
+        items: (o.items || []).map((it) => ({
+          name: it.name,
+          qty: it.qty || it.quantity || 1,
+          pricePaise: it.pricePaise || 0,
+          image: it.image || '/images/hero-jewellery.jpg',
+        })),
+      };
+    });
+  }, [userOrders]);
+
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-14 space-y-8 animate-fade-in">
       
@@ -231,7 +317,7 @@ export const Account = () => {
               <Package className="w-4 h-4 text-champagne" />
               <span>My Orders</span>
             </div>
-            <span className="text-[10px] opacity-75">2</span>
+            <span className="text-[10px] opacity-75">{displayOrders.length}</span>
           </button>
 
           <button
@@ -292,7 +378,7 @@ export const Account = () => {
                 </div>
               </div>
 
-              {mockOrders.map((order) => (
+              {displayOrders.map((order) => (
                 <div
                   key={order.id}
                   className="bg-brandWhite border border-sand-border rounded-[4px] p-5 sm:p-6 space-y-5 text-xs shadow-subtle hover:border-champagne/60 transition-colors"

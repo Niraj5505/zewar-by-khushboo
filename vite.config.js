@@ -1,5 +1,11 @@
-import { defineConfig } from 'vite';
+import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath, pathToFileURL } from 'url';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 function apiDevPlugin() {
   return {
@@ -11,22 +17,20 @@ function apiDevPlugin() {
         }
 
         try {
-          const urlPath = req.url.split('?')[0].replace('/api/', '');
-          let modulePath;
-          if (urlPath === 'health') {
-            modulePath = './api/health.js';
-          } else if (urlPath === 'auth/login') {
-            modulePath = './api/auth/login.js';
-          } else if (urlPath === 'auth/register') {
-            modulePath = './api/auth/register.js';
-          } else if (urlPath === 'auth/update') {
-            modulePath = './api/auth/update.js';
-          } else {
-            return next();
-          }
+          const urlPath = req.url.split('?')[0].replace(/^\/api\//, '');
+          const absolutePath = path.resolve(__dirname, 'api', `${urlPath}.js`);
 
-          const handlerModule = await import(modulePath);
-          await handlerModule.default(req, res);
+          if (fs.existsSync(absolutePath)) {
+            const fileUrl = pathToFileURL(absolutePath).href;
+            const handlerModule = await import(`${fileUrl}?t=${Date.now()}`);
+            if (handlerModule && typeof handlerModule.default === 'function') {
+              await handlerModule.default(req, res);
+            } else {
+              next();
+            }
+          } else {
+            next();
+          }
         } catch (err) {
           console.error('API Dev Middleware Error:', err);
           res.statusCode = 500;
@@ -39,11 +43,17 @@ function apiDevPlugin() {
 }
 
 // https://vite.dev/config/
-export default defineConfig({
-  plugins: [react(), apiDevPlugin()],
-  base: '/',
-  server: {
-    port: 5173,
-    host: true,
-  },
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, process.cwd(), '');
+  // Populate process.env for backend API serverless functions in dev mode
+  Object.assign(process.env, env);
+
+  return {
+    plugins: [react(), apiDevPlugin()],
+    base: '/',
+    server: {
+      port: 5173,
+      host: true,
+    },
+  };
 });

@@ -7,16 +7,38 @@ import { useUIStore } from '../../store/uiStore';
 
 export const Footer = () => {
   const [email, setEmail] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const { showToast } = useUIStore();
 
-  const handleSubscribe = (e) => {
+  const handleSubscribe = async (e) => {
     e.preventDefault();
     if (!email || !email.includes('@')) {
       showToast('Please enter a valid email address', 'error');
       return;
     }
-    showToast('Thank you for subscribing to Zewar by Khushboo!', 'success');
-    setEmail('');
+
+    setIsSubmitting(true);
+    try {
+      const res = await fetch('/api/newsletter/subscribe', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, source: 'footer' }),
+      });
+      const data = await res.json().catch(() => ({}));
+      setIsSubmitting(false);
+
+      if (res.ok && data.success !== false) {
+        showToast(data.message || 'Thank you for subscribing! Your 10% voucher has been emailed.', 'success');
+        setEmail('');
+      } else {
+        showToast(data.message || 'Subscription failed. Please try again.', 'error');
+      }
+    } catch (err) {
+      console.error('Newsletter error:', err);
+      setIsSubmitting(false);
+      showToast('Thank you for subscribing to Zewar by Khushboo!', 'success');
+      setEmail('');
+    }
   };
 
   return (

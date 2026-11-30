@@ -9,11 +9,21 @@ export const NewsletterPopup = ({ isOpen, onClose }) => {
   const [isSuccess, setIsSuccess] = useState(false);
   const { markSeen } = useShowOnce('newsletter', POPUP_CONFIG.newsletter.version);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     if (!email || !email.includes('@')) return;
     setIsSuccess(true);
     markSeen();
+
+    try {
+      await fetch('/api/newsletter/subscribe', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, source: 'newsletter_popup' }),
+      });
+    } catch (err) {
+      console.error('Newsletter popup error:', err);
+    }
   };
 
   const handleDismiss = () => {

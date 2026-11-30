@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Layout,
   ArrowUp,
@@ -19,12 +19,23 @@ import { useCmsStore } from '../../lib/cmsStore';
 export const HomepageEditor = () => {
   const homepageSections = useCmsStore((s) => s.homepageSections);
   const updateHomepageSections = useCmsStore((s) => s.updateHomepageSections);
+  const fetchHomepageSections = useCmsStore((s) => s.fetchHomepageSections);
   const products = useCmsStore((s) => s.products);
 
   const [sections, setSections] = useState(homepageSections);
   const [editingSection, setEditingSection] = useState(null);
   const [activeTab, setActiveTab] = useState('sections'); // 'sections' or 'preview'
   const [saved, setSaved] = useState(false);
+
+  useEffect(() => {
+    fetchHomepageSections();
+  }, [fetchHomepageSections]);
+
+  useEffect(() => {
+    if (homepageSections && homepageSections.length > 0) {
+      setSections(homepageSections);
+    }
+  }, [homepageSections]);
 
   const handleToggle = (id) => {
     const updated = sections.map((s) => (s.id === id ? { ...s, enabled: !s.enabled } : s));

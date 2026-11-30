@@ -2,11 +2,14 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Search, X, ArrowRight } from 'lucide-react';
 import { useUIStore } from '../../store/uiStore';
-import { PRODUCTS } from '../../data/products';
+import { PRODUCTS as FALLBACK_PRODUCTS } from '../../data/products';
+import { useCmsStore } from '../../admin/lib/cmsStore';
 import { formatPaise } from '../../lib/formatINR';
 
 export const SearchOverlay = () => {
   const { isSearchOpen, closeSearch } = useUIStore();
+  const cmsProducts = useCmsStore((s) => s.products);
+  const products = cmsProducts && cmsProducts.length > 0 ? cmsProducts : FALLBACK_PRODUCTS;
   const [query, setQuery] = useState('');
   const [results, setResults] = useState([]);
   const inputRef = useRef(null);
@@ -32,7 +35,7 @@ export const SearchOverlay = () => {
       return;
     }
     const q = query.toLowerCase().trim();
-    const filtered = PRODUCTS.filter((p) =>
+    const filtered = products.filter((p) =>
       p.name.toLowerCase().includes(q) ||
       p.category.toLowerCase().includes(q) ||
       p.shortDescription?.toLowerCase().includes(q) ||

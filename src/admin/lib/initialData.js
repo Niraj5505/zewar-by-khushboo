@@ -1,5 +1,5 @@
-import { PRODUCTS, CATEGORIES } from '../../data/products';
-import { BRAND } from '../../lib/brand';
+import { PRODUCTS, CATEGORIES } from '../../data/products.js';
+import { BRAND } from '../../lib/brand.js';
 
 export const INITIAL_PRODUCTS = PRODUCTS.map((p, idx) => ({
   ...p,
@@ -770,11 +770,11 @@ export const INITIAL_PAYMENT_SETTINGS = {
 };
 
 export const INITIAL_EMAIL_SETTINGS = {
-  provider: "Resend",
-  apiKeyMasked: "re_••••••••••••••••94f2",
+  provider: "Gmail SMTP",
+  apiKeyMasked: "dgke••••••••icke",
   fromName: "Zewar by Khushboo",
-  fromEmail: "orders@zewarbykhushboo.com",
-  replyTo: "care@zewarbykhushboo.com",
+  fromEmail: "zewarbykhushboo30@gmail.com",
+  replyTo: "zewarbykhushboo30@gmail.com",
   orderConfirmationTemplate: "order_confirmation_v2",
   orderShippedTemplate: "order_shipped_v2",
   welcomeTemplate: "welcome_discount_v1",

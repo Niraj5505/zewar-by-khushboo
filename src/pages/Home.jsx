@@ -3,7 +3,8 @@ import { Link, useNavigate } from 'react-router-dom';
 import { ArrowRight, Heart, Sparkles, ShieldCheck, Truck, Star } from 'lucide-react';
 import { InstagramIcon } from '../components/ui/Icons';
 import { ProductCard } from '../components/product/ProductCard';
-import { PRODUCTS, CATEGORIES } from '../data/products';
+import { PRODUCTS as FALLBACK_PRODUCTS, CATEGORIES as FALLBACK_CATEGORIES } from '../data/products';
+import { useCmsStore } from '../admin/lib/cmsStore';
 import { BRAND } from '../lib/brand';
 import { SparkleLayer } from '../components/festive/SparkleLayer';
 import { DiyaDivider } from '../components/festive/DiyaDivider';
@@ -21,7 +22,64 @@ const DiyaScene3D = React.lazy(() =>
 
 export const Home = () => {
   const navigate = useNavigate();
-  const bestSellers = PRODUCTS.filter((p) => p.isBestSeller).slice(0, 4);
+  const products = useCmsStore((s) => s.products);
+  const categories = useCmsStore((s) => s.categories);
+  const homepageSections = useCmsStore((s) => s.homepageSections);
+  const storeSettings = useCmsStore((s) => s.storeSettings);
+  const fetchProducts = useCmsStore((s) => s.fetchProducts);
+  const fetchCategories = useCmsStore((s) => s.fetchCategories);
+  const fetchHomepageSections = useCmsStore((s) => s.fetchHomepageSections);
+  const fetchStoreSettings = useCmsStore((s) => s.fetchStoreSettings);
+
+  React.useEffect(() => {
+    fetchProducts(true);
+    fetchCategories();
+    fetchHomepageSections();
+    fetchStoreSettings();
+
+    if (typeof window !== 'undefined' && window.BroadcastChannel) {
+      try {
+        const chan = new BroadcastChannel('zewar_store_sync');
+        chan.onmessage = (e) => {
+          if (e.data?.type === 'HOMEPAGE_UPDATED') {
+            fetchHomepageSections();
+          }
+          if (e.data?.type === 'STORE_SETTINGS_UPDATED') {
+            fetchStoreSettings();
+          }
+          if (e.data?.type === 'CATALOG_UPDATED' || e.data?.type === 'INVENTORY_UPDATED') {
+            fetchProducts(true);
+            fetchCategories();
+          }
+        };
+        return () => chan.close();
+      } catch (err) {
+        console.warn('BroadcastChannel error in Home:', err);
+      }
+    }
+  }, [fetchProducts, fetchCategories, fetchHomepageSections, fetchStoreSettings]);
+
+  const activeProducts = products && products.length > 0 ? products : FALLBACK_PRODUCTS;
+  const activeCategories = categories && categories.length > 0 ? categories : FALLBACK_CATEGORIES;
+  const bestSellers = activeProducts.filter((p) => p.isBestSeller && p.status !== 'archived').slice(0, 4);
+
+  // Dynamic Hero Section Config from Admin Homepage Editor
+  const heroSection = (homepageSections || []).find((s) => s.type === 'hero' || s.id === 'sec-hero');
+  const heroHeadline = heroSection?.headline || storeSettings?.tagline || 'Timeless Handcrafted Jewellery';
+  const heroSubheadline =
+    heroSection?.subheadline ||
+    storeSettings?.subTagline ||
+    'Each piece tells a story — of tradition, artistry and you. Discover curated Kundan, pearl, and meenakari heirlooms made to be cherished.';
+  const heroPrimaryText = heroSection?.ctaPrimaryText || 'Shop Now';
+  const heroPrimaryLink = heroSection?.ctaPrimaryUrl || '/shop';
+  const heroSecondaryText = heroSection?.ctaSecondaryText || 'Explore Collections';
+  const heroSecondaryLink = heroSection?.ctaSecondaryUrl || '#collections';
+  const heroImage = heroSection?.backgroundImage || '/images/hero-jewellery.jpg';
+
+  // Dynamic Story Section Config
+  const storySection = (homepageSections || []).find((s) => s.type === 'story' || s.id === 'sec-story');
+  const storyHeadline = storySection?.headline || "More Than Just Jewellery, It's an Emotion";
+  const storyImage = storySection?.storyImage || '/images/brand-story.jpg';
 
   return (
     <div className="space-y-16 sm:space-y-24 pb-16">
@@ -49,26 +107,26 @@ export const Home = () => {
 
                 <div className="space-y-3 sm:space-y-4">
                   <h1 className="font-serif text-4xl sm:text-5xl lg:text-6xl text-espresso font-medium leading-[1.15] tracking-tight">
-                    <FestiveHeadline>Timeless Handcrafted Jewellery</FestiveHeadline>
+                    <FestiveHeadline>{heroHeadline}</FestiveHeadline>
                   </h1>
                 <p className="font-sans text-sm sm:text-base text-espresso/75 leading-relaxed max-w-lg">
-                  Each piece tells a story — of tradition, artistry and you. Discover curated Kundan, pearl, and meenakari heirlooms made to be cherished.
+                  {heroSubheadline}
                 </p>
               </div>
 
               <div className="flex flex-wrap items-center gap-3 sm:gap-4 pt-2">
                 <Link
-                  to="/shop"
+                  to={heroPrimaryLink}
                   className="inline-flex items-center gap-2.5 px-7 py-3.5 bg-espresso text-ivory text-xs uppercase tracking-widest font-semibold rounded-[2px] hover:bg-espresso-light transition-all duration-300 shadow-sm hover:translate-x-0.5"
                 >
-                  <span>Shop Now</span>
+                  <span>{heroPrimaryText}</span>
                   <ArrowRight className="w-4 h-4 text-champagne" />
                 </Link>
                 <a
-                  href="#collections"
+                  href={heroSecondaryLink}
                   className="inline-flex items-center gap-2 px-6 py-3.5 border border-espresso/30 text-espresso text-xs uppercase tracking-widest font-medium rounded-[2px] hover:border-espresso hover:bg-espresso/5 transition-all duration-300"
                 >
-                  <span>Explore Collections</span>
+                  <span>{heroSecondaryText}</span>
                 </a>
               </div>
             </div>
@@ -77,7 +135,7 @@ export const Home = () => {
             <div className="lg:col-span-6 relative">
               <div className="relative aspect-[4/3] sm:aspect-[4/3] rounded-[4px] overflow-hidden shadow-2xl border border-sand-border bg-sand">
                 <img
-                  src="/images/hero-jewellery.jpg"
+                  src={heroImage}
                   alt="Zewar Handcrafted Kundan Jewellery"
                   className="w-full h-full object-cover object-center transform hover:scale-105 transition-transform duration-1000 ease-out"
                 />
@@ -172,7 +230,7 @@ export const Home = () => {
               <div className="lg:col-span-6 p-8 sm:p-12 lg:p-16 space-y-6">
                 <span className="eyebrow text-champagne-dark">Our Philosophy</span>
                 <h2 className="font-serif text-3xl sm:text-4xl text-espresso font-medium leading-snug">
-                  More Than Just Jewellery<br />It's a Feeling
+                  {storyHeadline}
                 </h2>
                 <p className="font-sans text-sm sm:text-base text-espresso/75 leading-relaxed max-w-md">
                   Zewar by Khushboo brings you handcrafted designs that blend tradition with modern elegance. Every pearl is knotted by hand, every stone framed in gold foil with reverence.
@@ -191,7 +249,7 @@ export const Home = () => {
               {/* Right Hand / Bracelet Photo */}
               <div className="lg:col-span-6 h-72 sm:h-96 lg:h-full relative overflow-hidden bg-sand">
                 <img
-                  src="/images/brand-story.jpg"
+                  src={storyImage}
                   alt="Zewar Craftsmanship Handcrafted Kundan Bracelet"
                   className="w-full h-full object-cover object-center hover:scale-105 transition-transform duration-700"
                 />
@@ -221,7 +279,7 @@ export const Home = () => {
         </div>
 
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6">
-          {CATEGORIES.slice(0, 4).map((cat) => (
+          {activeCategories.slice(0, 4).map((cat) => (
             <Link
               key={cat.id}
               to={`/shop?category=${cat.slug}`}

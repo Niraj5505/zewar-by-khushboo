@@ -8,8 +8,8 @@ export const Login = () => {
   const location = useLocation();
   const { login } = useAuth();
 
-  const [email, setEmail] = useState('khushboo@zewar.com');
-  const [password, setPassword] = useState('admin123');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
   const [error, setError] = useState('');
@@ -31,15 +31,6 @@ export const Login = () => {
         setError(res.error || 'Invalid credentials');
       }
     }, 300);
-  };
-
-  const handleQuickLogin = (demoEmail) => {
-    setEmail(demoEmail);
-    setPassword('admin123');
-    const res = login(demoEmail, 'admin123');
-    if (res.success) {
-      navigate('/admin');
-    }
   };
 
   return (
@@ -140,38 +131,8 @@ export const Login = () => {
           </button>
         </form>
 
-        {/* Quick Testing Role Switchers */}
-        <div className="mt-8 pt-6 border-t border-sand-border/70 text-center space-y-3">
-          <p className="text-[10px] font-bold uppercase tracking-wider text-espresso/40">
-            Quick One-Click Demo Access
-          </p>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[10px]">
-            <button
-              type="button"
-              onClick={() => handleQuickLogin('khushboo@zewar.com')}
-              className="p-1.5 border border-sand-border hover:border-champagne hover:bg-sand/30 rounded-[2px] text-espresso font-medium transition-colors"
-            >
-              Super Admin
-            </button>
-            <button
-              type="button"
-              onClick={() => handleQuickLogin('arjun@zewar.com')}
-              className="p-1.5 border border-sand-border hover:border-champagne hover:bg-sand/30 rounded-[2px] text-espresso font-medium transition-colors"
-            >
-              Store Admin
-            </button>
-            <button
-              type="button"
-              onClick={() => handleQuickLogin('staff@zewar.com')}
-              className="p-1.5 border border-sand-border hover:border-champagne hover:bg-sand/30 rounded-[2px] text-espresso font-medium transition-colors"
-            >
-              Staff Member
-            </button>
-          </div>
-        </div>
-
         {/* Storefront return link */}
-        <div className="mt-6 text-center">
+        <div className="mt-8 pt-6 border-t border-sand-border/70 text-center">
           <Link
             to="/"
             className="text-[11px] text-espresso/50 hover:text-espresso transition-colors font-sans"

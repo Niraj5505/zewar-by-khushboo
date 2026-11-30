@@ -11,11 +11,21 @@ export const WelcomeOfferPopup = ({ isOpen, onClose }) => {
   const [isSubmitted, setIsSubmitted] = useState(false);
   const { markSeen } = useShowOnce('welcome', POPUP_CONFIG.welcome.version);
 
-  const handleClaim = (e) => {
+  const handleClaim = async (e) => {
     e.preventDefault();
     if (!email || !email.includes('@')) return;
     setIsSubmitted(true);
     markSeen();
+
+    try {
+      await fetch('/api/newsletter/subscribe', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, source: 'welcome_popup' }),
+      });
+    } catch (err) {
+      console.error('Welcome popup error:', err);
+    }
   };
 
   const handleCopy = () => {
