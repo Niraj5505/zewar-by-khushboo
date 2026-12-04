@@ -473,7 +473,7 @@ export const Product = () => {
                 ))}
               </div>
               <span className="text-xs text-espresso/70 font-sans font-medium">
-                ({product.reviewCount || productReviews.length || 32} customer reviews)
+                ({productReviews.length || product.reviewCount || 0} {(productReviews.length || product.reviewCount || 0) === 1 ? 'customer review' : 'customer reviews'})
               </span>
             </div>
 
@@ -494,9 +494,28 @@ export const Product = () => {
           </div>
 
           {/* Description */}
-          <p className="font-sans text-sm text-espresso/80 leading-relaxed border-t border-sand-border/80 pt-4">
-            {product.shortDescription || product.longDescription}
-          </p>
+          <div className="space-y-3 border-t border-sand-border/80 pt-4">
+            {product.shortDescription && (
+              <p className="font-sans text-sm text-espresso/85 leading-relaxed">
+                {product.shortDescription}
+              </p>
+            )}
+            {product.longDescription && product.longDescription !== product.shortDescription && (
+              <p className="font-sans text-sm text-espresso/75 leading-relaxed">
+                {product.longDescription}
+              </p>
+            )}
+            {product.promise && (
+              <div className="p-3.5 bg-[#F5EFE6]/80 border-l-2 border-champagne rounded-[2px] space-y-1">
+                <span className="text-[10px] uppercase tracking-widest font-bold text-champagne-dark block">
+                  The Zewar Promise
+                </span>
+                <p className="font-serif italic text-sm text-espresso">
+                  &ldquo;{product.promise}&rdquo;
+                </p>
+              </div>
+            )}
+          </div>
 
           {/* Feature Badges */}
           <div className="flex flex-wrap gap-2.5">
