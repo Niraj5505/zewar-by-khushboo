@@ -505,16 +505,14 @@ export const Product = () => {
                 {product.longDescription}
               </p>
             )}
-            {product.promise && (
-              <div className="p-3.5 bg-[#F5EFE6]/80 border-l-2 border-champagne rounded-[2px] space-y-1">
-                <span className="text-[10px] uppercase tracking-widest font-bold text-champagne-dark block">
-                  The Zewar Promise
-                </span>
-                <p className="font-serif italic text-sm text-espresso">
-                  &ldquo;{product.promise}&rdquo;
-                </p>
-              </div>
-            )}
+            <div className="p-4 bg-gradient-to-r from-[#F9F2E2] via-[#F3E5C2] to-[#F9F2E2] border border-champagne/70 border-l-4 border-l-champagne-dark rounded-[3px] shadow-sm space-y-1">
+              <span className="text-[11px] uppercase tracking-widest font-extrabold text-champagne-dark block">
+                ✦ THE ZEWAR PROMISE
+              </span>
+              <p className="font-serif font-bold text-sm sm:text-base text-espresso leading-relaxed">
+                &ldquo;{product.promise || BRAND.promise}&rdquo;
+              </p>
+            </div>
           </div>
 
           {/* Feature Badges */}

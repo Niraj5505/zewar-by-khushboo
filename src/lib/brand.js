@@ -3,6 +3,7 @@ export const BRAND = {
   shortName: "Zewar",
   tagline: "Timeless Handcrafted Jewellery",
   subTagline: "Each piece tells a story — of tradition, artistry and you.",
+  promise: "Not just jewellery, but a little piece of royal heritage from Zewar by Khushboo.",
   storySubtitle: "Zewar by Khushboo brings you handcrafted designs that blend tradition with modern elegance.",
   instagramUrl: "https://www.instagram.com/zewar_by_khushboo/",
   instagramHandle: "@zewar_by_khushboo",

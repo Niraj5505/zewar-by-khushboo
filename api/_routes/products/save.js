@@ -55,10 +55,14 @@ export default async function handler(req, res) {
     const productId = prodDoc.id || id || `prod-${Date.now()}`;
     const slug = prodDoc.slug || prodDoc.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)+/g, '');
 
+    const DEFAULT_ZEWAR_PROMISE =
+      'Not just jewellery, but a little piece of royal heritage from Zewar by Khushboo.';
+
     const documentToSave = {
       ...prodDoc,
       id: productId,
       slug,
+      promise: (prodDoc.promise && String(prodDoc.promise).trim()) || DEFAULT_ZEWAR_PROMISE,
       stock: Number(prodDoc.stock !== undefined ? prodDoc.stock : 10),
       pricePaise: Number(prodDoc.pricePaise || 0),
       compareAtPricePaise: Number(prodDoc.compareAtPricePaise || prodDoc.pricePaise || 0),

@@ -18,6 +18,7 @@ import { FormField } from '../../components/FormField';
 import { ImageUploader } from '../../components/ImageUploader';
 import { RichTextEditor } from '../../components/RichTextEditor';
 import { useCmsStore } from '../../lib/cmsStore';
+import { BRAND } from '../../../lib/brand';
 
 export const ProductEditor = () => {
   const { id } = useParams();
@@ -42,6 +43,7 @@ export const ProductEditor = () => {
     category: 'earrings',
     shortDescription: '',
     longDescription: '',
+    promise: BRAND.promise,
     tags: '',
     // Media
     images: [],
@@ -98,6 +100,7 @@ export const ProductEditor = () => {
         category: existingProduct.category || 'earrings',
         shortDescription: existingProduct.shortDescription || '',
         longDescription: existingProduct.longDescription || '',
+        promise: existingProduct.promise || BRAND.promise,
         tags: Array.isArray(existingProduct.tags)
           ? existingProduct.tags.join(', ')
           : existingProduct.tags || '',
@@ -242,6 +245,7 @@ export const ProductEditor = () => {
       packageContents: formData.specs.find((s) => s.key.toLowerCase().includes('pack'))?.value || '',
       metaTitle: formData.metaTitle || `${formData.name} | Zewar by Khushboo`,
       metaDescription: formData.metaDescription || formData.shortDescription,
+      promise: formData.promise?.trim() || BRAND.promise,
       ogImage: formData.images[0] ? (typeof formData.images[0] === 'string' ? formData.images[0] : formData.images[0].url) : '',
       status: formData.status,
       isBestSeller: formData.featuredOnHome,
