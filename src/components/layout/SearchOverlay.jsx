@@ -2,14 +2,13 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Search, X, ArrowRight } from 'lucide-react';
 import { useUIStore } from '../../store/uiStore';
-import { PRODUCTS as FALLBACK_PRODUCTS } from '../../data/products';
 import { useCmsStore } from '../../admin/lib/cmsStore';
 import { formatPaise } from '../../lib/formatINR';
 
 export const SearchOverlay = () => {
   const { isSearchOpen, closeSearch } = useUIStore();
   const cmsProducts = useCmsStore((s) => s.products);
-  const products = cmsProducts && cmsProducts.length > 0 ? cmsProducts : FALLBACK_PRODUCTS;
+  const products = cmsProducts || [];
   const [query, setQuery] = useState('');
   const [results, setResults] = useState([]);
   const inputRef = useRef(null);
@@ -97,7 +96,7 @@ export const SearchOverlay = () => {
             <div className="pt-6">
               <p className="eyebrow text-espresso/60 mb-3">Popular Searches</p>
               <div className="flex flex-wrap gap-2">
-                {['Earrings', 'Kundan Choker', 'Pearl Bloom', 'Jhumka', 'Bracelets', 'Ruby Ring'].map((item) => (
+                {['Earrings', 'Necklaces', 'Rings', 'Bracelets', 'Pendants'].map((item) => (
                   <button
                     key={item}
                     type="button"

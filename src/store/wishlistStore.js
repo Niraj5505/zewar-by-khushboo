@@ -4,7 +4,7 @@ import { persist } from 'zustand/middleware';
 export const useWishlistStore = create(
   persist(
     (set, get) => ({
-      items: ["prod-1", "prod-4"], // seeded with 2 favorites
+      items: [],
 
       isInWishlist: (productId) => {
         return get().items.includes(productId);
@@ -29,7 +29,7 @@ export const useWishlistStore = create(
       clearWishlist: () => set({ items: [] }),
     }),
     {
-      name: 'zewar-wishlist-v1',
+      name: 'zewar-wishlist-v2',
     }
   )
 );

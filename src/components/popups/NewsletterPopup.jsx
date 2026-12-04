@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Mail, CheckCircle2, ArrowRight } from 'lucide-react';
+import { Mail, CheckCircle2, ArrowRight, Sparkles } from 'lucide-react';
 import { Modal } from '../ui/Modal';
 import { useShowOnce } from '../../hooks/useShowOnce';
 import { POPUP_CONFIG } from '../../lib/popupConfig';
@@ -40,14 +40,14 @@ export const NewsletterPopup = ({ isOpen, onClose }) => {
       className="p-0 overflow-hidden"
     >
       <div className="grid grid-cols-1 md:grid-cols-12 items-stretch min-h-[360px]">
-        {/* Left Editorial Image (5 cols) */}
-        <div className="hidden md:block md:col-span-5 relative bg-sand overflow-hidden">
-          <img
-            src="/images/hero-jewellery.jpg"
-            alt="Handcrafted Kundan Jewellery"
-            className="w-full h-full object-cover"
-          />
-          <div className="absolute inset-0 bg-espresso/20" />
+        {/* Left Editorial Panel (5 cols) */}
+        <div className="hidden md:flex md:col-span-5 relative bg-gradient-to-b from-[#2B1E19] to-[#1E1410] text-ivory flex-col items-center justify-center p-8 text-center overflow-hidden">
+          <div className="absolute inset-0 opacity-10 bg-[radial-gradient(#C6A15B_1px,transparent_1px)] [background-size:16px_16px] pointer-events-none" />
+          <div className="relative z-10 space-y-3">
+            <Sparkles className="w-8 h-8 text-champagne mx-auto" />
+            <p className="font-serif text-xl text-ivory">Zewar by Khushboo</p>
+            <p className="text-[11px] uppercase tracking-[0.2em] text-champagne">Private Salon</p>
+          </div>
         </div>
 
         {/* Right Form Content (7 cols) */}

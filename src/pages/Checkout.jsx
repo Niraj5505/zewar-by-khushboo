@@ -43,15 +43,18 @@ export const Checkout = () => {
   const [orderId, setOrderId] = useState('');
 
   // Form states
+  const { addresses } = useAuthStore();
+  const defaultAddr = addresses?.find((a) => a.isDefault) || addresses?.[0];
+
   const [formData, setFormData] = useState({
-    fullName: user?.name || '',
+    fullName: user?.name || defaultAddr?.name || '',
     email: user?.email || '',
-    phone: '9876543210',
-    flatNo: 'Flat 402, Royal Palms',
-    street: 'Linking Road, Bandra West',
-    city: 'Mumbai',
-    state: 'Maharashtra',
-    pincode: '400050',
+    phone: user?.phone || defaultAddr?.phone || '',
+    flatNo: '',
+    street: defaultAddr?.street || '',
+    city: defaultAddr?.city || '',
+    state: defaultAddr?.state || '',
+    pincode: defaultAddr?.pincode || '',
     deliveryNotes: '',
     paymentMethod: 'razorpay', // 'razorpay' | 'cod' | 'upi'
   });

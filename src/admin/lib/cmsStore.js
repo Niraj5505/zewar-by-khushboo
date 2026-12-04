@@ -344,7 +344,7 @@ export const useCmsStore = create(
           const res = await fetch('/api/products/list');
           if (res.ok) {
             const data = await res.json();
-            if (data.success && Array.isArray(data.products) && data.products.length > 0) {
+            if (data.success && Array.isArray(data.products)) {
               set({ products: data.products, isSyncing: false });
               return data.products;
             }
@@ -361,7 +361,7 @@ export const useCmsStore = create(
           const res = await fetch('/api/categories/list');
           if (res.ok) {
             const data = await res.json();
-            if (data.success && Array.isArray(data.categories) && data.categories.length > 0) {
+            if (data.success && Array.isArray(data.categories)) {
               set({ categories: data.categories });
               return data.categories;
             }
@@ -377,7 +377,7 @@ export const useCmsStore = create(
           const res = await fetch('/api/coupons/list');
           if (res.ok) {
             const data = await res.json();
-            if (data.success && Array.isArray(data.coupons) && data.coupons.length > 0) {
+            if (data.success && Array.isArray(data.coupons)) {
               set({ coupons: data.coupons });
               return data.coupons;
             }
@@ -393,7 +393,7 @@ export const useCmsStore = create(
           const res = await fetch('/api/reviews/list?status=all');
           if (res.ok) {
             const data = await res.json();
-            if (data.success && Array.isArray(data.reviews) && data.reviews.length > 0) {
+            if (data.success && Array.isArray(data.reviews)) {
               set({ reviews: data.reviews });
               return data.reviews;
             }
@@ -491,21 +491,21 @@ export const useCmsStore = create(
 
           if (prodRes && prodRes.ok) {
             const prodData = await prodRes.json();
-            if (prodData.success && Array.isArray(prodData.products) && prodData.products.length > 0) {
+            if (prodData.success && Array.isArray(prodData.products)) {
               set({ products: prodData.products });
             }
           }
 
           if (catRes && catRes.ok) {
             const catData = await catRes.json();
-            if (catData.success && Array.isArray(catData.categories) && catData.categories.length > 0) {
+            if (catData.success && Array.isArray(catData.categories)) {
               set({ categories: catData.categories });
             }
           }
 
           if (revRes && revRes.ok) {
             const revData = await revRes.json();
-            if (revData.success && Array.isArray(revData.reviews) && revData.reviews.length > 0) {
+            if (revData.success && Array.isArray(revData.reviews)) {
               set({ reviews: revData.reviews });
             }
           }
@@ -955,7 +955,7 @@ export const useCmsStore = create(
       }
     }),
     {
-      name: 'zewar-cms-v1',
+      name: 'zewar-cms-v2',
     }
   )
 );

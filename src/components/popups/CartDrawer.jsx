@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Trash2, ArrowRight, ShoppingBag, Sparkles } from 'lucide-react';
+import { Trash2, ArrowRight, ShoppingBag, Sparkles, Gem } from 'lucide-react';
 import { Sheet } from '../ui/Sheet';
 import { useCartStore } from '../../store/cartStore';
 import { formatPaise } from '../../lib/formatINR';
@@ -100,12 +100,16 @@ export const CartDrawer = ({ isOpen, onClose }) => {
                 key={`${item.id}-${item.variant}`}
                 className="flex gap-3.5 p-3 bg-brandWhite rounded-[2px] border border-espresso/10 shadow-sm"
               >
-                <div className="w-16 h-20 aspect-[4/5] bg-sand rounded-[2px] overflow-hidden flex-shrink-0">
-                  <img
-                    src={item.image}
-                    alt={item.name}
-                    className="w-full h-full object-cover"
-                  />
+                <div className="w-16 h-20 aspect-[4/5] bg-sand/50 rounded-[2px] overflow-hidden flex-shrink-0 flex items-center justify-center">
+                  {item.image ? (
+                    <img
+                      src={item.image}
+                      alt={item.name}
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <Gem className="w-5 h-5 text-champagne-dark/50" />
+                  )}
                 </div>
 
                 <div className="flex-1 min-w-0 flex flex-col justify-between">

@@ -57,27 +57,38 @@ export const Dashboard = () => {
 
   const pendingReviews = reviews.filter((r) => r.status === 'pending');
 
-  // Sales chart series data
+  // Real sales chart series data aggregated from orders
   const generateChartData = (days) => {
     const count = Number(days);
     const data = [];
     const now = new Date();
+    const ordersByDay = {};
+
+    (orders || []).forEach((o) => {
+      if (o.fulfillmentStatus === 'cancelled') return;
+      const d = new Date(o.date || o.createdAt);
+      if (isNaN(d.getTime())) return;
+      const key = d.toISOString().slice(0, 10);
+      if (!ordersByDay[key]) {
+        ordersByDay[key] = { revenuePaise: 0, count: 0 };
+      }
+      ordersByDay[key].revenuePaise += o.pricing?.grandTotalPaise || o.totalPaise || 0;
+      ordersByDay[key].count += 1;
+    });
+
     for (let i = count - 1; i >= 0; i--) {
       const d = new Date(now);
       d.setDate(d.getDate() - i);
+      const key = d.toISOString().slice(0, 10);
       const dayLabel = d.toLocaleDateString('en-IN', {
         month: 'short',
         day: 'numeric',
       });
-      // Realistic simulation curve based on boutique traffic
-      const base = 48000;
-      const wave = Math.sin(i * 0.7) * 22000;
-      const spike = i % 6 === 0 ? 35000 : 0;
-      const dailyPaise = Math.max(18000, Math.round((base + wave + spike) * 100));
+      const entry = ordersByDay[key] || { revenuePaise: 0, count: 0 };
       data.push({
         date: dayLabel,
-        revenue: Math.round(dailyPaise / 100),
-        orders: Math.max(1, Math.round(dailyPaise / 250000)),
+        revenue: Math.round(entry.revenuePaise / 100),
+        orders: entry.count,
       });
     }
     return data;
@@ -130,17 +141,13 @@ export const Dashboard = () => {
         <StatCard
           title="Total Revenue (MTD)"
           value={formatINR(totalRevenuePaise)}
-          change="+18.4%"
-          isPositive={true}
-          subtext="vs last month"
+          subtext="Paid orders total"
           icon={DollarSign}
         />
         <StatCard
           title="Total Orders"
           value={orders.length}
-          change="+12.0%"
-          isPositive={true}
-          subtext="vs last month"
+          subtext="All recorded orders"
           icon={ShoppingBag}
           onClick={() => navigate('/admin/orders')}
         />

@@ -1,18 +1,24 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { Heart, ShoppingBag, Trash2, ArrowRight } from 'lucide-react';
+import { Heart, ShoppingBag, Trash2, ArrowRight, Gem } from 'lucide-react';
 import { useWishlistStore } from '../store/wishlistStore';
 import { useCartStore } from '../store/cartStore';
 import { useUIStore } from '../store/uiStore';
-import { PRODUCTS } from '../data/products';
+import { useCmsStore } from '../admin/lib/cmsStore';
 import { formatPaise } from '../lib/formatINR';
 
 export const Wishlist = () => {
   const { items: wishlistIds, removeFromWishlist } = useWishlistStore();
   const { addItem } = useCartStore();
   const { showToast, openCart } = useUIStore();
+  const products = useCmsStore((s) => s.products);
+  const fetchProducts = useCmsStore((s) => s.fetchProducts);
 
-  const wishlistProducts = PRODUCTS.filter((p) => wishlistIds.includes(p.id));
+  useEffect(() => {
+    fetchProducts(true);
+  }, [fetchProducts]);
+
+  const wishlistProducts = (products || []).filter((p) => wishlistIds.includes(p.id));
 
   const handleMoveToCart = (product) => {
     addItem(product, 1);
@@ -70,13 +76,17 @@ export const Wishlist = () => {
             key={product.id}
             className="group flex flex-col bg-brandWhite border border-sand-border rounded-[3px] overflow-hidden hover:shadow-hover transition-all"
           >
-            <div className="relative aspect-[4/5] bg-sand overflow-hidden">
-              <Link to={`/product/${product.slug}`} className="block w-full h-full">
-                <img
-                  src={product.images[0]}
-                  alt={product.name}
-                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                />
+            <div className="relative aspect-[4/5] bg-sand/50 overflow-hidden flex items-center justify-center">
+              <Link to={`/product/${product.slug}`} className="w-full h-full flex items-center justify-center">
+                {product.images?.[0] ? (
+                  <img
+                    src={product.images[0]}
+                    alt={product.name}
+                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                  />
+                ) : (
+                  <Gem className="w-8 h-8 text-champagne-dark/50" />
+                )}
               </Link>
               <button
                 type="button"

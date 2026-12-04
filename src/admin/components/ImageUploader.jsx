@@ -144,7 +144,7 @@ export const ImageUploader = ({
             type="url"
             value={urlInput}
             onChange={(e) => setUrlInput(e.target.value)}
-            placeholder="https://example.com/jewellery-necklace.jpg or /images/pearl-bloom-earrings.jpg"
+            placeholder="https://res.cloudinary.com/.../image.jpg"
             className="flex-1 px-3 py-1.5 text-xs bg-white border border-sand-border rounded-[2px] text-espresso outline-none focus:ring-2 focus:ring-champagne"
           />
           <button
@@ -178,9 +178,6 @@ export const ImageUploader = ({
                   src={item.url}
                   alt={item.alt || `Product image ${index + 1}`}
                   className="w-full h-full object-cover object-center"
-                  onError={(e) => {
-                    e.currentTarget.src = '/images/hero-jewellery.jpg';
-                  }}
                 />
 
                 {/* Primary Badge */}

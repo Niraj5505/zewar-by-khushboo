@@ -6,31 +6,7 @@ import { useCmsStore } from '../admin/lib/cmsStore';
 export const useCartStore = create(
   persist(
     (set, get) => ({
-      items: [
-        // Seed with items matching the mockup demonstration
-        {
-          id: "prod-1",
-          slug: "pearl-bloom-earrings",
-          name: "Pearl Bloom Earrings",
-          pricePaise: 149900,
-          compareAtPricePaise: 199900,
-          image: "/images/pearl-bloom-earrings.jpg",
-          quantity: 1,
-          variant: "Gold / Pearl",
-          maxStock: 14,
-        },
-        {
-          id: "prod-3",
-          slug: "floral-kundan-bracelet",
-          name: "Floral Kundan Bracelet",
-          pricePaise: 199900,
-          compareAtPricePaise: 259900,
-          image: "/images/floral-kundan-bracelet.jpg",
-          quantity: 1,
-          variant: "Size 2.6 (Medium)",
-          maxStock: 11,
-        }
-      ],
+      items: [],
       appliedCoupon: null,
       couponDiscountPercent: 0,
 
@@ -62,7 +38,7 @@ export const useCartStore = create(
                 name: product.name,
                 pricePaise: product.pricePaise,
                 compareAtPricePaise: product.compareAtPricePaise || product.pricePaise,
-                image: product.images?.[0] || "/images/pearl-bloom-earrings.jpg",
+                image: product.images?.[0] || product.image || "",
                 quantity: Math.min(quantity, product.stock || 20),
                 variant: variant,
                 maxStock: product.stock || 20,
@@ -144,19 +120,7 @@ export const useCartStore = create(
           };
         }
 
-        // Fallbacks for default coupons
-        if (cleanCode === 'ZEWAR10' || cleanCode === 'DIWALI10' || cleanCode === 'WELCOME10') {
-          set({ appliedCoupon: cleanCode, couponDiscountPercent: 10, couponFlatDiscountPaise: 0 });
-          return { success: true, message: '10% festive discount applied!' };
-        } else if (cleanCode === 'ROYAL15' || cleanCode === 'DIWALI15') {
-          set({ appliedCoupon: cleanCode, couponDiscountPercent: 15, couponFlatDiscountPaise: 0 });
-          return { success: true, message: '15% Royal festive discount applied!' };
-        } else if (cleanCode === 'FIRST500') {
-          set({ appliedCoupon: 'FIRST500', couponDiscountPercent: 12, couponFlatDiscountPaise: 0 });
-          return { success: true, message: 'First order discount applied!' };
-        }
-
-        return { success: false, message: 'Invalid coupon code. Try WELCOME10 or DIWALI10' };
+        return { success: false, message: 'Invalid or expired coupon code.' };
       },
 
       removeCoupon: () =>
@@ -202,7 +166,7 @@ export const useCartStore = create(
       },
     }),
     {
-      name: 'zewar-cart-v1',
+      name: 'zewar-cart-v2',
     }
   )
 );

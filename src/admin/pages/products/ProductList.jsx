@@ -53,15 +53,16 @@ export const ProductList = () => {
       sortable: false,
       render: (_, row) => (
         <div className="flex items-center gap-3">
-          <div className="w-10 h-12 rounded-[2px] bg-sand/40 border border-sand-border overflow-hidden flex-shrink-0">
-            <img
-              src={row.images?.[0] || '/images/hero-jewellery.jpg'}
-              alt={row.name}
-              className="w-full h-full object-cover"
-              onError={(e) => {
-                e.currentTarget.src = '/images/hero-jewellery.jpg';
-              }}
-            />
+          <div className="w-10 h-12 rounded-[2px] bg-sand/40 border border-sand-border overflow-hidden flex-shrink-0 flex items-center justify-center">
+            {row.images?.[0] ? (
+              <img
+                src={row.images[0]}
+                alt={row.name}
+                className="w-full h-full object-cover"
+              />
+            ) : (
+              <Gem className="w-4 h-4 text-champagne-dark/60" />
+            )}
           </div>
           <div className="min-w-0">
             <span className="font-medium text-espresso block truncate hover:text-champagne-dark">

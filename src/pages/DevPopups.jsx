@@ -2,12 +2,13 @@ import React from 'react';
 import { Sparkles, Eye, Ruler, Image, Bell, User, ShoppingBag, Megaphone, CheckCircle2, RotateCcw, AlertCircle, Info } from 'lucide-react';
 import { usePopupStore } from '../store/popupStore';
 import { toast } from '../store/toastStore';
-import { PRODUCTS } from '../data/products';
+import { useCmsStore } from '../admin/lib/cmsStore';
 
 export const DevPopups = () => {
   const { openPopup, resetAllSeen, seen } = usePopupStore();
+  const products = useCmsStore((s) => s.products);
 
-  const sampleProduct = PRODUCTS[0]; // Pearl Bloom Earrings
+  const sampleProduct = products?.[0] || null;
 
   const handleResetStorage = () => {
     resetAllSeen();
@@ -121,6 +122,7 @@ export const DevPopups = () => {
           <button
             type="button"
             onClick={() => openPopup('quickview', { product: sampleProduct })}
+            disabled={!sampleProduct}
             className="w-full py-2.5 bg-[#C6A15B] hover:bg-[#A8843F] text-[#30251F] text-xs uppercase tracking-wider font-bold rounded-[2px] transition-colors"
           >
             Open Quick View (Pearl Bloom)
@@ -156,7 +158,8 @@ export const DevPopups = () => {
           </div>
           <button
             type="button"
-            onClick={() => openPopup('lightbox', { images: sampleProduct.images, initialIndex: 0 })}
+            onClick={() => openPopup('lightbox', { images: sampleProduct?.images || [], initialIndex: 0 })}
+            disabled={!sampleProduct?.images?.length}
             className="w-full py-2.5 bg-espresso text-ivory text-xs uppercase tracking-wider font-semibold rounded-[2px] hover:bg-espresso-light transition-colors"
           >
             Open Image Lightbox
@@ -174,7 +177,8 @@ export const DevPopups = () => {
           </div>
           <button
             type="button"
-            onClick={() => openPopup('backInStock', { product: PRODUCTS[1] })}
+            onClick={() => openPopup('backInStock', { product: products?.[1] || sampleProduct })}
+            disabled={!sampleProduct}
             className="w-full py-2.5 bg-espresso text-ivory text-xs uppercase tracking-wider font-semibold rounded-[2px] hover:bg-espresso-light transition-colors"
           >
             Open Restock Modal

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Star, ShoppingBag, Heart, ArrowRight } from 'lucide-react';
+import { Star, ShoppingBag, Heart, ArrowRight, Gem } from 'lucide-react';
 import { Modal } from '../ui/Modal';
 import { formatPaise } from '../../lib/formatINR';
 import { useCartStore } from '../../store/cartStore';
@@ -47,12 +47,16 @@ export const QuickViewModal = ({ isOpen, onClose, product }) => {
         
         {/* Left: Gallery (6 cols) */}
         <div className="md:col-span-6 p-5 sm:p-6 bg-sand/20 border-b md:border-b-0 md:border-r border-espresso/10 flex flex-col justify-between">
-          <div className="aspect-[4/5] bg-sand rounded-[2px] overflow-hidden shadow-sm">
-            <img
-              src={product.images?.[selectedImage] || product.images?.[0]}
-              alt={product.name}
-              className="w-full h-full object-cover"
-            />
+          <div className="aspect-[4/5] bg-sand/50 rounded-[2px] overflow-hidden shadow-sm flex items-center justify-center">
+            {product.images?.[selectedImage] || product.images?.[0] ? (
+              <img
+                src={product.images?.[selectedImage] || product.images?.[0]}
+                alt={product.name}
+                className="w-full h-full object-cover"
+              />
+            ) : (
+              <Gem className="w-10 h-10 text-champagne-dark/50" />
+            )}
           </div>
 
           {product.images && product.images.length > 1 && (

@@ -54,24 +54,18 @@ export const CustomerReport = () => {
         <StatCard
           title="Average Patron LTV"
           value={formatINR(avgLtv)}
-          change="+19.4%"
-          isPositive={true}
-          subtext="Strong loyalty metrics"
+          subtext="Average spend per patron"
           icon={Award}
         />
         <StatCard
           title="Repeat Purchase Rate"
           value={`${repeatRate}%`}
-          change="+6.2%"
-          isPositive={true}
-          subtext="Repeat heirloom buyers"
+          subtext="Patrons with 2+ orders"
           icon={TrendingUp}
         />
         <StatCard
           title="Total Client Base"
           value={customers.length}
-          change="+8 clients"
-          isPositive={true}
           subtext="Registered patrons"
           icon={Users}
         />

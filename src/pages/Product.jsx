@@ -15,8 +15,8 @@ import {
   Maximize2,
   MessageSquare,
   Send,
+  Gem,
 } from 'lucide-react';
-import { PRODUCTS as FALLBACK_PRODUCTS } from '../data/products';
 import { ProductCard } from '../components/product/ProductCard';
 import { Accordion } from '../components/ui/Accordion';
 import { formatPaise, calculateDiscount } from '../lib/formatINR';
@@ -69,26 +69,32 @@ export const Product = () => {
     }
   }, [fetchProducts, fetchReviews]);
 
-  const allProducts = cmsProducts && cmsProducts.length > 0 ? cmsProducts : FALLBACK_PRODUCTS;
-  const product =
-    allProducts.find((p) => p.slug === slug || p.id === slug) || allProducts[0];
-  const isFav = isInWishlist(product.id);
-  const discount = calculateDiscount(product.compareAtPricePaise, product.pricePaise);
+  const allProducts = cmsProducts || [];
+  const product = allProducts.find((p) => p.slug === slug || p.id === slug) || null;
+  const isFav = product ? isInWishlist(product.id) : false;
+  const discount = product
+    ? calculateDiscount(product.compareAtPricePaise, product.pricePaise)
+    : 0;
 
-  const relatedProducts = allProducts
-    .filter((p) => p.id !== product.id && p.status !== 'archived')
-    .slice(0, 4);
+  const relatedProducts = product
+    ? allProducts.filter((p) => p.id !== product.id && p.status !== 'archived').slice(0, 4)
+    : [];
 
   // Gallery safe list
-  const galleryImages =
-    Array.isArray(product.images) && product.images.length > 0
+  const galleryImages = product
+    ? Array.isArray(product.images) && product.images.length > 0
       ? product.images
-      : [product.image || '/images/pearl-bloom-earrings.jpg'];
+      : product.image
+      ? [product.image]
+      : []
+    : [];
 
   // Product Reviews
-  const productReviews = (reviews || []).filter(
-    (r) => (r.productId === product.id || r.productId === product.slug) && r.status === 'approved'
-  );
+  const productReviews = product
+    ? (reviews || []).filter(
+        (r) => (r.productId === product.id || r.productId === product.slug) && r.status === 'approved'
+      )
+    : [];
 
   // Review Form State
   const [showReviewForm, setShowReviewForm] = useState(false);
@@ -173,6 +179,24 @@ export const Product = () => {
     }
     setSubmittingReview(false);
   };
+
+  if (!product) {
+    return (
+      <div className="max-w-4xl mx-auto px-4 py-20 text-center space-y-4">
+        <Gem className="w-10 h-10 text-champagne-dark mx-auto opacity-60" />
+        <h1 className="font-serif text-3xl font-medium text-espresso">Piece Not Found</h1>
+        <p className="text-xs sm:text-sm text-espresso/60 max-w-md mx-auto">
+          This jewellery piece is no longer available or hasn&apos;t been published yet.
+        </p>
+        <Link
+          to="/shop"
+          className="inline-block px-7 py-3 bg-espresso text-ivory text-xs uppercase tracking-widest font-semibold rounded-[2px] hover:bg-espresso-light transition-colors"
+        >
+          Browse Collection
+        </Link>
+      </div>
+    );
+  }
 
   const formattedDimensions =
     typeof product.dimensions === 'object' && product.dimensions !== null
@@ -364,30 +388,39 @@ export const Product = () => {
         <div className="lg:col-span-6 space-y-4">
           {/* Main Large Image (4:5 Ratio) */}
           <div
-            onClick={() => openPopup('lightbox', { images: galleryImages, initialIndex: selectedImage })}
-            className="relative aspect-[4/5] bg-sand rounded-[4px] overflow-hidden border border-sand-border shadow-subtle group cursor-zoom-in"
+            onClick={() =>
+              galleryImages.length > 0 &&
+              openPopup('lightbox', { images: galleryImages, initialIndex: selectedImage })
+            }
+            className="relative aspect-[4/5] bg-sand/50 rounded-[4px] overflow-hidden border border-sand-border shadow-subtle group cursor-zoom-in flex items-center justify-center"
           >
-            <img
-              src={galleryImages[selectedImage] || galleryImages[0]}
-              alt={product.name}
-              className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
-            />
+            {galleryImages.length > 0 ? (
+              <img
+                src={galleryImages[selectedImage] || galleryImages[0]}
+                alt={product.name}
+                className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
+              />
+            ) : (
+              <Gem className="w-12 h-12 text-champagne-dark/50" />
+            )}
             {discount > 0 && (
               <span className="absolute top-4 left-4 bg-espresso text-ivory text-[10px] uppercase font-bold tracking-widest px-2.5 py-1 rounded-[2px]">
                 {discount}% Off
               </span>
             )}
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                openPopup('lightbox', { images: galleryImages, initialIndex: selectedImage });
-              }}
-              className="absolute bottom-3 right-3 p-2 bg-ivory/80 hover:bg-ivory text-espresso rounded-full shadow-sm backdrop-blur-sm transition-colors"
-              aria-label="Enlarge image"
-            >
-              <Maximize2 className="w-4 h-4" />
-            </button>
+            {galleryImages.length > 0 && (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  openPopup('lightbox', { images: galleryImages, initialIndex: selectedImage });
+                }}
+                className="absolute bottom-3 right-3 p-2 bg-ivory/80 hover:bg-ivory text-espresso rounded-full shadow-sm backdrop-blur-sm transition-colors"
+                aria-label="Enlarge image"
+              >
+                <Maximize2 className="w-4 h-4" />
+              </button>
+            )}
           </div>
 
           {/* Thumbnails */}

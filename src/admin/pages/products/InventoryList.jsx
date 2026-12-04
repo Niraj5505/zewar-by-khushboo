@@ -7,6 +7,7 @@ import {
   Upload,
   Download,
   Search,
+  Gem,
 } from 'lucide-react';
 import { PageHeader } from '../../components/PageHeader';
 import { StatusBadge } from '../../components/StatusBadge';
@@ -37,7 +38,7 @@ export const InventoryList = () => {
             sku: v.sku || p.sku,
             stock: v.stock !== undefined ? v.stock : p.stock,
             threshold: p.lowStockThreshold || 5,
-            image: v.image || p.images?.[0] || '/images/hero-jewellery.jpg',
+            image: v.image || p.images?.[0] || '',
           });
         });
       } else {
@@ -49,7 +50,7 @@ export const InventoryList = () => {
           sku: p.sku,
           stock: p.stock,
           threshold: p.lowStockThreshold || 5,
-          image: p.images?.[0] || '/images/hero-jewellery.jpg',
+          image: p.images?.[0] || '',
         });
       }
     });
@@ -197,15 +198,16 @@ export const InventoryList = () => {
                   <tr key={row.uniqueKey} className="hover:bg-ivory/30 transition-colors whitespace-nowrap">
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-3">
-                        <div className="w-9 h-11 rounded-[2px] bg-sand/40 border border-sand-border overflow-hidden flex-shrink-0">
-                          <img
-                            src={row.image}
-                            alt={row.productName}
-                            className="w-full h-full object-cover"
-                            onError={(e) => {
-                              e.currentTarget.src = '/images/hero-jewellery.jpg';
-                            }}
-                          />
+                        <div className="w-9 h-11 rounded-[2px] bg-sand/40 border border-sand-border overflow-hidden flex-shrink-0 flex items-center justify-center">
+                          {row.image ? (
+                            <img
+                              src={row.image}
+                              alt={row.productName}
+                              className="w-full h-full object-cover"
+                            />
+                          ) : (
+                            <Gem className="w-4 h-4 text-champagne-dark/60" />
+                          )}
                         </div>
                         <div>
                           <p className="font-semibold text-espresso">{row.productName}</p>

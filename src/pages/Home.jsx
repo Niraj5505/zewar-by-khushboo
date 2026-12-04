@@ -1,9 +1,8 @@
 import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowRight, Heart, Sparkles, ShieldCheck, Truck, Star } from 'lucide-react';
+import { ArrowRight, Heart, Sparkles, ShieldCheck, Truck, Star, Gem } from 'lucide-react';
 import { InstagramIcon } from '../components/ui/Icons';
 import { ProductCard } from '../components/product/ProductCard';
-import { PRODUCTS as FALLBACK_PRODUCTS, CATEGORIES as FALLBACK_CATEGORIES } from '../data/products';
 import { useCmsStore } from '../admin/lib/cmsStore';
 import { BRAND } from '../lib/brand';
 import { SparkleLayer } from '../components/festive/SparkleLayer';
@@ -26,6 +25,8 @@ export const Home = () => {
   const categories = useCmsStore((s) => s.categories);
   const homepageSections = useCmsStore((s) => s.homepageSections);
   const storeSettings = useCmsStore((s) => s.storeSettings);
+  const testimonials = useCmsStore((s) => s.testimonials);
+  const instagram = useCmsStore((s) => s.instagram);
   const fetchProducts = useCmsStore((s) => s.fetchProducts);
   const fetchCategories = useCmsStore((s) => s.fetchCategories);
   const fetchHomepageSections = useCmsStore((s) => s.fetchHomepageSections);
@@ -59,8 +60,10 @@ export const Home = () => {
     }
   }, [fetchProducts, fetchCategories, fetchHomepageSections, fetchStoreSettings]);
 
-  const activeProducts = products && products.length > 0 ? products : FALLBACK_PRODUCTS;
-  const activeCategories = categories && categories.length > 0 ? categories : FALLBACK_CATEGORIES;
+  const activeProducts = products || [];
+  const activeCategories = categories || [];
+  const publishedTestimonials = (testimonials || []).filter((t) => t.published);
+  const activeInstagram = (instagram || []).filter((item) => item.active && item.imageUrl);
   const bestSellers = activeProducts.filter((p) => p.isBestSeller && p.status !== 'archived').slice(0, 4);
 
   // Dynamic Hero Section Config from Admin Homepage Editor
@@ -74,12 +77,12 @@ export const Home = () => {
   const heroPrimaryLink = heroSection?.ctaPrimaryUrl || '/shop';
   const heroSecondaryText = heroSection?.ctaSecondaryText || 'Explore Collections';
   const heroSecondaryLink = heroSection?.ctaSecondaryUrl || '#collections';
-  const heroImage = heroSection?.backgroundImage || '/images/hero-jewellery.jpg';
+  const heroImage = heroSection?.backgroundImage || '';
 
   // Dynamic Story Section Config
   const storySection = (homepageSections || []).find((s) => s.type === 'story' || s.id === 'sec-story');
   const storyHeadline = storySection?.headline || "More Than Just Jewellery, It's an Emotion";
-  const storyImage = storySection?.storyImage || '/images/brand-story.jpg';
+  const storyImage = storySection?.storyImage || '';
 
   return (
     <div className="space-y-16 sm:space-y-24 pb-16">
@@ -133,13 +136,29 @@ export const Home = () => {
 
             {/* Right Hero Image (6 cols) */}
             <div className="lg:col-span-6 relative">
-              <div className="relative aspect-[4/3] sm:aspect-[4/3] rounded-[4px] overflow-hidden shadow-2xl border border-sand-border bg-sand">
-                <img
-                  src={heroImage}
-                  alt="Zewar Handcrafted Kundan Jewellery"
-                  className="w-full h-full object-cover object-center transform hover:scale-105 transition-transform duration-1000 ease-out"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-espresso/20 via-transparent to-transparent pointer-events-none" />
+              <div className="relative aspect-[4/3] sm:aspect-[4/3] rounded-[4px] overflow-hidden shadow-2xl border border-sand-border bg-gradient-to-br from-[#2B1E19] via-[#3A2820] to-[#1F1511] flex items-center justify-center">
+                {heroImage ? (
+                  <>
+                    <img
+                      src={heroImage}
+                      alt="Zewar Handcrafted Jewellery"
+                      className="w-full h-full object-cover object-center transform hover:scale-105 transition-transform duration-1000 ease-out"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-espresso/20 via-transparent to-transparent pointer-events-none" />
+                  </>
+                ) : (
+                  <div className="text-center p-8 space-y-4">
+                    <div className="w-16 h-16 mx-auto rounded-full bg-champagne/15 border border-champagne/40 flex items-center justify-center text-champagne">
+                      <Gem className="w-8 h-8" />
+                    </div>
+                    <p className="font-serif text-xl sm:text-2xl text-[#FAF7F0] tracking-wide">
+                      Zewar by Khushboo
+                    </p>
+                    <p className="text-xs uppercase tracking-[0.25em] text-champagne">
+                      Handcrafted Heirloom Atelier
+                    </p>
+                  </div>
+                )}
               </div>
             </div>
 
@@ -210,11 +229,21 @@ export const Home = () => {
           </Link>
         </div>
 
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-6">
-          {bestSellers.map((product) => (
-            <ProductCard key={product.id} product={product} />
-          ))}
-        </div>
+        {bestSellers.length === 0 ? (
+          <div className="py-12 text-center bg-brandWhite border border-sand-border rounded-[4px] space-y-2">
+            <Gem className="w-7 h-7 text-champagne-dark mx-auto opacity-60" />
+            <p className="font-serif text-lg text-espresso">Collection Showcase Coming Soon</p>
+            <p className="text-xs text-espresso/60 max-w-md mx-auto">
+              Our artisans are preparing new handcrafted pieces. Check back shortly or explore our store catalog.
+            </p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-6">
+            {bestSellers.map((product) => (
+              <ProductCard key={product.id} product={product} />
+            ))}
+          </div>
+        )}
       </section>
 
       {/* Seasonal Diwali Collection Banner */}
@@ -246,13 +275,20 @@ export const Home = () => {
                 </div>
               </div>
 
-              {/* Right Hand / Bracelet Photo */}
-              <div className="lg:col-span-6 h-72 sm:h-96 lg:h-full relative overflow-hidden bg-sand">
-                <img
-                  src={storyImage}
-                  alt="Zewar Craftsmanship Handcrafted Kundan Bracelet"
-                  className="w-full h-full object-cover object-center hover:scale-105 transition-transform duration-700"
-                />
+              {/* Right Hand / Brand Story Image */}
+              <div className="lg:col-span-6 h-72 sm:h-96 lg:h-full relative overflow-hidden bg-gradient-to-br from-sand/60 to-ivory flex items-center justify-center">
+                {storyImage ? (
+                  <img
+                    src={storyImage}
+                    alt="Zewar Craftsmanship"
+                    className="w-full h-full object-cover object-center hover:scale-105 transition-transform duration-700"
+                  />
+                ) : (
+                  <div className="text-center p-8 space-y-3">
+                    <Sparkles className="w-8 h-8 text-champagne-dark mx-auto" />
+                    <p className="font-serif text-lg text-espresso">Handcrafted Heritage</p>
+                  </div>
+                )}
               </div>
 
             </div>
@@ -278,27 +314,39 @@ export const Home = () => {
           </Link>
         </div>
 
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6">
-          {activeCategories.slice(0, 4).map((cat) => (
-            <Link
-              key={cat.id}
-              to={`/shop?category=${cat.slug}`}
-              className="group flex flex-col items-center text-center space-y-3"
-            >
-              <div className="relative w-full aspect-[4/5] rounded-[3px] overflow-hidden bg-sand border border-sand-border shadow-sm">
-                <img
-                  src={cat.image}
-                  alt={cat.name}
-                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 ease-out"
-                />
-                <div className="absolute inset-0 bg-espresso/15 group-hover:bg-transparent transition-colors" />
-              </div>
-              <h3 className="font-serif text-base sm:text-lg font-medium text-espresso group-hover:text-champagne-dark transition-colors">
-                {cat.name}
-              </h3>
-            </Link>
-          ))}
-        </div>
+        {activeCategories.length === 0 ? (
+          <div className="py-10 text-center bg-brandWhite border border-sand-border rounded-[4px] text-xs text-espresso/60">
+            Categories will appear here once added in the admin catalog.
+          </div>
+        ) : (
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6">
+            {activeCategories.slice(0, 4).map((cat) => (
+              <Link
+                key={cat.id}
+                to={`/shop?category=${cat.slug}`}
+                className="group flex flex-col items-center text-center space-y-3"
+              >
+                <div className="relative w-full aspect-[4/5] rounded-[3px] overflow-hidden bg-sand/50 border border-sand-border shadow-sm flex items-center justify-center">
+                  {cat.image ? (
+                    <>
+                      <img
+                        src={cat.image}
+                        alt={cat.name}
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 ease-out"
+                      />
+                      <div className="absolute inset-0 bg-espresso/15 group-hover:bg-transparent transition-colors" />
+                    </>
+                  ) : (
+                    <Gem className="w-8 h-8 text-champagne-dark/60" />
+                  )}
+                </div>
+                <h3 className="font-serif text-base sm:text-lg font-medium text-espresso group-hover:text-champagne-dark transition-colors">
+                  {cat.name}
+                </h3>
+              </Link>
+            ))}
+          </div>
+        )}
       </section>
 
       {/* Seasonal Curated Gifting Section */}
@@ -311,57 +359,40 @@ export const Home = () => {
       <DiyaDivider />
 
       {/* 6. TESTIMONIALS */}
-      <section className="bg-[#FAF7F0] border-y border-sand-border py-16 sm:py-20">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 text-center space-y-10">
-          <div>
-            <span className="eyebrow text-champagne-dark">From Our Patrons</span>
-            <h2 className="font-serif text-3xl sm:text-4xl font-medium text-espresso mt-1">
-              Cherished Moments
-            </h2>
-          </div>
+      {publishedTestimonials.length > 0 && (
+        <section className="bg-[#FAF7F0] border-y border-sand-border py-16 sm:py-20">
+          <div className="max-w-5xl mx-auto px-4 sm:px-6 text-center space-y-10">
+            <div>
+              <span className="eyebrow text-champagne-dark">From Our Patrons</span>
+              <h2 className="font-serif text-3xl sm:text-4xl font-medium text-espresso mt-1">
+                Cherished Moments
+              </h2>
+            </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 text-left">
-            {[
-              {
-                quote: "The Pearl Bloom Earrings exceeded my expectations! The weight is surprisingly comfortable and the pearl luster is royal.",
-                author: "Ananya M.",
-                city: "Mumbai",
-                product: "Pearl Bloom Earrings",
-              },
-              {
-                quote: "I wore the Meena Charm Necklace for my sister's wedding and received non-stop compliments. True artisan perfection.",
-                author: "Pooja V.",
-                city: "Delhi",
-                product: "Meena Charm Necklace",
-              },
-              {
-                quote: "Impeccable packaging, lightning-fast dispatch, and the bracelet is as gorgeous as depicted on their Instagram.",
-                author: "Ritu S.",
-                city: "Bengaluru",
-                product: "Floral Kundan Bracelet",
-              },
-            ].map((t, idx) => (
-              <div
-                key={idx}
-                className="p-6 bg-brandWhite border border-sand-border rounded-[3px] shadow-subtle space-y-4"
-              >
-                <div className="flex text-champagne">
-                  {[...Array(5)].map((_, i) => (
-                    <Star key={i} className="w-3.5 h-3.5 fill-champagne text-champagne" />
-                  ))}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 text-left">
+              {publishedTestimonials.slice(0, 3).map((t, idx) => (
+                <div
+                  key={t.id || idx}
+                  className="p-6 bg-brandWhite border border-sand-border rounded-[3px] shadow-subtle space-y-4"
+                >
+                  <div className="flex text-champagne">
+                    {[...Array(t.rating || 5)].map((_, i) => (
+                      <Star key={i} className="w-3.5 h-3.5 fill-champagne text-champagne" />
+                    ))}
+                  </div>
+                  <p className="font-sans text-xs sm:text-sm text-espresso/80 italic leading-relaxed">
+                    "{t.text}"
+                  </p>
+                  <div className="pt-2 border-t border-sand-border/50">
+                    <p className="text-xs font-semibold text-espresso">{t.customerName}</p>
+                    <p className="text-[11px] text-espresso/50">{t.location || 'India'} • Verified Buyer</p>
+                  </div>
                 </div>
-                <p className="font-sans text-xs sm:text-sm text-espresso/80 italic leading-relaxed">
-                  "{t.quote}"
-                </p>
-                <div className="pt-2 border-t border-sand-border/50">
-                  <p className="text-xs font-semibold text-espresso">{t.author}</p>
-                  <p className="text-[11px] text-espresso/50">{t.city} • Verified Buyer</p>
-                </div>
-              </div>
-            ))}
+              ))}
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
 
       {/* Seasonal Diya Divider */}
       <DiyaDivider />
@@ -384,31 +415,28 @@ export const Home = () => {
           </a>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
-          {[
-            { img: "/images/pearl-bloom-earrings.jpg", alt: "Zewar Instagram feature 1" },
-            { img: "/images/meena-charm-necklace.jpg", alt: "Zewar Instagram feature 2" },
-            { img: "/images/floral-kundan-bracelet.jpg", alt: "Zewar Instagram feature 3" },
-            { img: "/images/classic-jhumka.jpg", alt: "Zewar Instagram feature 4" },
-          ].map((item, idx) => (
-            <a
-              key={idx}
-              href={BRAND.instagramUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="group relative aspect-square bg-sand rounded-[2px] overflow-hidden block shadow-subtle"
-            >
-              <img
-                src={item.img}
-                alt={item.alt}
-                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-              />
-              <div className="absolute inset-0 bg-espresso/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-ivory">
-                <InstagramIcon className="w-6 h-6" />
-              </div>
-            </a>
-          ))}
-        </div>
+        {activeInstagram.length > 0 && (
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
+            {activeInstagram.slice(0, 4).map((item, idx) => (
+              <a
+                key={item.id || idx}
+                href={item.postUrl || BRAND.instagramUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="group relative aspect-square bg-sand rounded-[2px] overflow-hidden block shadow-subtle"
+              >
+                <img
+                  src={item.imageUrl}
+                  alt={item.caption || `Zewar Instagram feature ${idx + 1}`}
+                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                />
+                <div className="absolute inset-0 bg-espresso/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-ivory">
+                  <InstagramIcon className="w-6 h-6" />
+                </div>
+              </a>
+            ))}
+          </div>
+        )}
       </section>
 
     </div>

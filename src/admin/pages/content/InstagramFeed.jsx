@@ -15,7 +15,7 @@ export const InstagramFeed = () => {
   const handleAddPost = () => {
     const newPost = {
       id: `ig-${Date.now()}`,
-      imageUrl: '/images/hero-jewellery.jpg',
+      imageUrl: '',
       caption: 'New bridal Kundan design. #ZewarByKhushboo',
       postUrl: 'https://www.instagram.com/zewar_by_khushboo/',
       active: true,

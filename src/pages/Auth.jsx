@@ -147,23 +147,7 @@ export const Auth = ({ initialMode = 'login' }) => {
   };
 
   const handleGoogleSocialLogin = async () => {
-    setLoading(true);
-    const res = await login('khushboo.patron@gmail.com', 'GoogleAuth2026');
-    setLoading(false);
-    if (res.success) {
-      toast.success('Signed in seamlessly with Google.');
-      navigate('/account');
-    }
-  };
-
-  const handleDemoLogin = async () => {
-    setLoading(true);
-    const res = await login('khushboo@zewar.com', 'Password123');
-    setLoading(false);
-    if (res.success) {
-      toast.success('Signed in as Patron Khushboo Shah (Demo)');
-      navigate('/account');
-    }
+    toast.info('Please sign in or create an account using your email address.');
   };
 
   const handleForgotSubmit = (e) => {
@@ -404,18 +388,6 @@ export const Auth = ({ initialMode = 'login' }) => {
                 {!loading && <ArrowRight className="w-3.5 h-3.5 text-champagne" />}
               </button>
 
-              {/* Demo 1-Click Login */}
-              <div className="pt-3 border-t border-sand-border/80">
-                <button
-                  type="button"
-                  onClick={handleDemoLogin}
-                  className="w-full py-2.5 px-3 border border-champagne/40 bg-sand/20 hover:bg-sand/40 text-espresso text-[11px] font-semibold rounded-[3px] transition-colors flex items-center justify-center gap-2 cursor-pointer"
-                >
-                  <Sparkles className="w-3.5 h-3.5 text-champagne-dark" />
-                  <span>⚡ Instant Demo Patron Sign In (Khushboo Shah)</span>
-                </button>
-              </div>
-
               <div className="text-center pt-2 text-xs text-espresso/70">
                 <span>New patron to Zewar? </span>
                 <button
@@ -443,7 +415,7 @@ export const Auth = ({ initialMode = 'login' }) => {
                     required
                     value={regName}
                     onChange={(e) => setRegName(e.target.value)}
-                    placeholder="e.g. Khushboo Shah"
+                    placeholder="Your full name"
                     className="w-full text-xs pl-10 pr-3.5 py-2.5 bg-ivory/30 text-espresso border border-sand-border rounded-[3px] outline-none focus:border-champagne focus:ring-2 focus:ring-champagne/20 transition-all font-sans"
                   />
                 </div>

@@ -34,7 +34,7 @@ export const TestimonialsList = () => {
       rating: 5,
       text: '',
       productLink: '/shop',
-      photo: '/images/hero-jewellery.jpg',
+      photo: '',
       featured: true,
       published: true,
     });

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Trash2, Heart, ArrowRight, ArrowLeft, ShoppingBag, Sparkles, Check, Tag } from 'lucide-react';
+import { Trash2, Heart, ArrowRight, ArrowLeft, ShoppingBag, Sparkles, Check, Tag, Gem } from 'lucide-react';
 import { useCartStore } from '../store/cartStore';
 import { useWishlistStore } from '../store/wishlistStore';
 import { useUIStore } from '../store/uiStore';
@@ -123,12 +123,16 @@ export const Cart = () => {
                 >
                   {/* Product Info (6 cols) */}
                   <div className="col-span-6 flex gap-4 items-center">
-                    <div className="w-16 sm:w-20 aspect-[4/5] bg-sand rounded-[2px] overflow-hidden flex-shrink-0">
-                      <img
-                        src={item.image}
-                        alt={item.name}
-                        className="w-full h-full object-cover"
-                      />
+                    <div className="w-16 sm:w-20 aspect-[4/5] bg-sand/50 rounded-[2px] overflow-hidden flex-shrink-0 flex items-center justify-center">
+                      {item.image ? (
+                        <img
+                          src={item.image}
+                          alt={item.name}
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <Gem className="w-5 h-5 text-champagne-dark/50" />
+                      )}
                     </div>
                     <div className="min-w-0">
                       <h3 className="font-serif text-sm sm:text-base font-medium text-espresso hover:text-champagne-dark">

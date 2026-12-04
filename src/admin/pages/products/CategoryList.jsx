@@ -44,7 +44,7 @@ export const CategoryList = () => {
       name: '',
       slug: '',
       description: '',
-      image: '/images/pearl-bloom-earrings.jpg',
+      image: '',
       metaTitle: '',
       metaDescription: '',
     });

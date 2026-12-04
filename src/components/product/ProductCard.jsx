@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Heart, Eye, ShoppingBag } from 'lucide-react';
+import { Heart, Eye, ShoppingBag, Gem } from 'lucide-react';
 import { formatPaise, calculateDiscount } from '../../lib/formatINR';
 import { useCartStore } from '../../store/cartStore';
 import { useWishlistStore } from '../../store/wishlistStore';
@@ -51,14 +51,18 @@ export const ProductCard = ({ product, priority = false }) => {
     <div className="group relative flex flex-col bg-brandWhite border border-sand-border/70 rounded-[3px] overflow-hidden transition-all duration-300 hover:shadow-hover hover:border-champagne/40">
       
       {/* 4:5 Portrait Image Container */}
-      <div className="relative aspect-[4/5] bg-sand overflow-hidden">
-        <Link to={`/product/${product.slug}`} className="block w-full h-full">
-          <img
-            src={product.images[0]}
-            alt={product.name}
-            loading={priority ? 'eager' : 'lazy'}
-            className="w-full h-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-105"
-          />
+      <div className="relative aspect-[4/5] bg-sand/50 overflow-hidden flex items-center justify-center">
+        <Link to={`/product/${product.slug}`} className="w-full h-full flex items-center justify-center">
+          {product.images?.[0] ? (
+            <img
+              src={product.images[0]}
+              alt={product.name}
+              loading={priority ? 'eager' : 'lazy'}
+              className="w-full h-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-105"
+            />
+          ) : (
+            <Gem className="w-8 h-8 text-champagne-dark/50" />
+          )}
         </Link>
 
         {/* Badges */}

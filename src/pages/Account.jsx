@@ -84,6 +84,58 @@ export const Account = () => {
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
 
+  const displayOrders = useMemo(() => {
+    return userOrders.map((o) => {
+      const step =
+        o.fulfillmentStatus === 'delivered'
+          ? 4
+          : o.fulfillmentStatus === 'shipped'
+          ? 3
+          : o.fulfillmentStatus === 'processing'
+          ? 2
+          : 1;
+
+      const statusMap = {
+        unfulfilled: 'In Studio Packaging',
+        processing: 'In Studio Packaging',
+        shipped: 'In Transit',
+        delivered: 'Delivered',
+        cancelled: 'Cancelled',
+      };
+
+      let dateStr = 'Recently';
+      try {
+        const d = new Date(o.date || o.createdAt);
+        if (!isNaN(d.getTime())) {
+          dateStr = d.toLocaleDateString('en-IN', {
+            month: 'short',
+            day: 'numeric',
+            year: 'numeric',
+          });
+        }
+      } catch {
+        dateStr = 'Recently';
+      }
+
+      return {
+        id: o.id,
+        date: dateStr,
+        status: statusMap[o.fulfillmentStatus] || o.fulfillmentStatus || 'Confirmed',
+        courier: o.shipment?.courier || 'BlueDart Insured Air Express',
+        trackingNumber: o.shipment?.trackingNumber || (o.id ? `BD-AIR-${o.id.replace(/\D/g, '')}` : 'Manifest Pending'),
+        estDelivery: o.shipment?.estimatedDelivery || '4-6 business days',
+        step,
+        totalPaise: o.pricing?.grandTotalPaise || o.totalPaise || 0,
+        items: (o.items || []).map((it) => ({
+          name: it.name,
+          qty: it.qty || it.quantity || 1,
+          pricePaise: it.pricePaise || 0,
+          image: it.image || '',
+        })),
+      };
+    });
+  }, [userOrders]);
+
   // If visitor is unauthenticated, show luxury Login / Registration view
   if (!user || !user.isLoggedIn) {
     return <Auth />;
@@ -145,89 +197,11 @@ export const Account = () => {
     toast.success('Security credentials updated successfully.');
   };
 
-  // Mock past orders with live tracking steps
-  const mockOrders = [
-    {
-      id: "ZBK-829104",
-      date: "Oct 10, 2026",
-      status: "In Transit",
-      courier: "BlueDart Insured Air Express",
-      trackingNumber: "BD982749102IN",
-      estDelivery: "Oct 13, 2026",
-      step: 3, // 1: Confirmed, 2: Hallmarking, 3: In Transit, 4: Delivered
-      totalPaise: 349800,
-      items: [
-        { name: "Pearl Bloom Earrings", qty: 1, pricePaise: 189900, image: "/images/pearl-bloom-earrings.jpg" },
-        { name: "Floral Kundan Bracelet", qty: 1, pricePaise: 159900, image: "/images/floral-kundan-bracelet.jpg" },
-      ]
-    },
-    {
-      id: "ZBK-618492",
-      date: "Sep 22, 2026",
-      status: "Delivered",
-      courier: "BlueDart Insured Air Express",
-      trackingNumber: "BD716294018IN",
-      estDelivery: "Delivered Sep 25, 2026",
-      step: 4,
-      totalPaise: 179900,
-      items: [
-        { name: "Classic Jhumka", qty: 1, pricePaise: 179900, image: "/images/classic-jhumka.jpg" },
-      ]
-    }
-  ];
-
-  const displayOrders = useMemo(() => {
-    if (userOrders.length === 0) return mockOrders;
-    return userOrders.map((o) => {
-      const step =
-        o.fulfillmentStatus === 'delivered'
-          ? 4
-          : o.fulfillmentStatus === 'shipped'
-          ? 3
-          : o.fulfillmentStatus === 'processing'
-          ? 2
-          : 1;
-
-      const statusMap = {
-        unfulfilled: 'In Studio Packaging',
-        processing: 'In Studio Packaging',
-        shipped: 'In Transit',
-        delivered: 'Delivered',
-        cancelled: 'Cancelled',
-      };
-
-      let dateStr = 'Recently';
-      try {
-        const d = new Date(o.date || o.createdAt);
-        if (!isNaN(d.getTime())) {
-          dateStr = d.toLocaleDateString('en-IN', {
-            month: 'short',
-            day: 'numeric',
-            year: 'numeric',
-          });
-        }
-      } catch {
-        dateStr = 'Recently';
-      }
-
-      return {
-        id: o.id,
-        date: dateStr,
-        status: statusMap[o.fulfillmentStatus] || o.fulfillmentStatus || 'Confirmed',
-        courier: o.shipment?.courier || 'BlueDart Insured Air Express',
-        trackingNumber: o.shipment?.trackingNumber || (o.id ? `BD-AIR-${o.id.replace(/\D/g, '')}` : 'Manifest Pending'),
-        estDelivery: o.shipment?.estimatedDelivery || '4-6 business days',
-        step,
-        totalPaise: o.pricing?.grandTotalPaise || o.totalPaise || 0,
-        items: (o.items || []).map((it) => ({
-          name: it.name,
-          qty: it.qty || it.quantity || 1,
-          pricePaise: it.pricePaise || 0,
-          image: it.image || '/images/hero-jewellery.jpg',
-        })),
-      };
-    });
-  }, [userOrders]);
+  const totalPiecesCount = displayOrders.reduce(
+    (sum, o) => sum + (o.items || []).reduce((acc, it) => acc + (it.qty || 1), 0),
+    0
+  );
+  const defaultAddress = addresses.find((a) => a.isDefault) || addresses[0] || null;
 
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-14 space-y-8 animate-fade-in">
@@ -282,15 +256,21 @@ export const Account = () => {
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-6 pt-6 border-t border-white/10 text-xs">
           <div>
             <span className="text-ivory/50 block text-[10px] uppercase tracking-wider">Total Heirlooms</span>
-            <span className="font-serif text-base sm:text-lg text-champagne font-medium">3 Pieces</span>
+            <span className="font-serif text-base sm:text-lg text-champagne font-medium">
+              {totalPiecesCount} {totalPiecesCount === 1 ? 'Piece' : 'Pieces'}
+            </span>
           </div>
           <div>
             <span className="text-ivory/50 block text-[10px] uppercase tracking-wider">Orders Placed</span>
-            <span className="font-serif text-base sm:text-lg text-ivory font-medium">2 Dispatches</span>
+            <span className="font-serif text-base sm:text-lg text-ivory font-medium">
+              {displayOrders.length} {displayOrders.length === 1 ? 'Order' : 'Orders'}
+            </span>
           </div>
           <div>
             <span className="text-ivory/50 block text-[10px] uppercase tracking-wider">Default Pincode</span>
-            <span className="font-serif text-base sm:text-lg text-ivory font-medium">400050 (Mumbai)</span>
+            <span className="font-serif text-base sm:text-lg text-ivory font-medium">
+              {defaultAddress ? `${defaultAddress.pincode} (${defaultAddress.city})` : 'Not set'}
+            </span>
           </div>
           <div>
             <span className="text-ivory/50 block text-[10px] uppercase tracking-wider">Delivery Protection</span>
@@ -378,7 +358,22 @@ export const Account = () => {
                 </div>
               </div>
 
-              {displayOrders.map((order) => (
+              {displayOrders.length === 0 ? (
+                <div className="bg-brandWhite border border-sand-border rounded-[4px] p-10 text-center space-y-3">
+                  <Package className="w-8 h-8 text-champagne-dark mx-auto opacity-60" />
+                  <p className="font-serif text-lg text-espresso">No orders placed yet</p>
+                  <p className="text-xs text-espresso/60 max-w-sm mx-auto">
+                    Your confirmed orders and shipment tracking details will appear here once you place an order.
+                  </p>
+                  <Link
+                    to="/shop"
+                    className="inline-block mt-2 px-6 py-2.5 bg-espresso text-ivory text-xs uppercase tracking-widest font-semibold rounded-[2px] hover:bg-espresso-light transition-colors"
+                  >
+                    Explore Collections
+                  </Link>
+                </div>
+              ) : (
+                displayOrders.map((order) => (
                 <div
                   key={order.id}
                   className="bg-brandWhite border border-sand-border rounded-[4px] p-5 sm:p-6 space-y-5 text-xs shadow-subtle hover:border-champagne/60 transition-colors"
@@ -506,7 +501,8 @@ export const Account = () => {
                     </button>
                   </div>
                 </div>
-              ))}
+              ))
+              )}
             </div>
           )}
 

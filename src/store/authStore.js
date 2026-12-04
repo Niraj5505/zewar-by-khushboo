@@ -1,15 +1,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 
-const initialUsers = [
-  {
-    id: "usr-demo-001",
-    name: "Khushboo Shah",
-    email: "khushboo@zewar.com",
-    phone: "+91 9876543210",
-    password: "Password123",
-  }
-];
+const initialUsers = [];
 
 export const useAuthStore = create(
   persist(
@@ -23,18 +15,7 @@ export const useAuthStore = create(
         isLoggedIn: false,
       },
       registeredUsers: initialUsers,
-      addresses: [
-        {
-          id: "addr-1",
-          isDefault: true,
-          name: "Khushboo Shah",
-          street: "Flat 402, Royal Palms Heights, Linking Road",
-          city: "Mumbai",
-          state: "Maharashtra",
-          pincode: "400050",
-          phone: "9876543210",
-        }
-      ],
+      addresses: [],
       orders: [],
 
       login: async (emailOrPhone, password) => {
@@ -229,7 +210,7 @@ export const useAuthStore = create(
       },
     }),
     {
-      name: 'zewar-auth-v2',
+      name: 'zewar-auth-v3',
     }
   )
 );

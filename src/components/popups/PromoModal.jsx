@@ -10,7 +10,7 @@ export const PromoModal = ({
   onClose,
   headline = 'Festive Heirloom Edition',
   subcopy = 'Curated royal uncut Kundan jewellery celebrating traditional heritage.',
-  image = '/images/brand-story.jpg',
+  image = '',
   ctaText = 'Explore Limited Edition',
   ctaHref = '/shop?filter=featured',
   badge = 'Limited Drop',
@@ -33,13 +33,22 @@ export const PromoModal = ({
       className="p-0 overflow-hidden"
     >
       <div className="grid grid-cols-1 md:grid-cols-12 items-stretch">
-        <div className="md:col-span-5 relative aspect-[4/5] md:aspect-auto bg-sand overflow-hidden">
-          <img
-            src={image}
-            alt={headline}
-            className="w-full h-full object-cover"
-          />
-          <div className="absolute inset-0 bg-gradient-to-t from-espresso/40 via-transparent to-transparent md:hidden" />
+        <div className="md:col-span-5 relative aspect-[4/5] md:aspect-auto bg-gradient-to-b from-[#2B1E19] to-[#1E1410] overflow-hidden flex items-center justify-center p-6 text-center">
+          {image ? (
+            <>
+              <img
+                src={image}
+                alt={headline}
+                className="w-full h-full object-cover"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-espresso/40 via-transparent to-transparent md:hidden" />
+            </>
+          ) : (
+            <div className="space-y-2 text-ivory">
+              <Sparkles className="w-8 h-8 text-champagne mx-auto" />
+              <p className="font-serif text-lg">Zewar by Khushboo</p>
+            </div>
+          )}
         </div>
 
         <div className="md:col-span-7 p-6 sm:p-8 flex flex-col justify-between space-y-4">

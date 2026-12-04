@@ -1,9 +1,14 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Sparkles, Heart, ShieldCheck, ArrowRight } from 'lucide-react';
+import { Sparkles, Heart, ShieldCheck, ArrowRight, Gem } from 'lucide-react';
 import { BRAND } from '../lib/brand';
+import { useCmsStore } from '../admin/lib/cmsStore';
 
 export const About = () => {
+  const homepageSections = useCmsStore((s) => s.homepageSections);
+  const storySection = (homepageSections || []).find((s) => s.type === 'story' || s.id === 'sec-story');
+  const storyImage = storySection?.storyImage || '';
+
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-16 space-y-16">
       
@@ -20,12 +25,20 @@ export const About = () => {
 
       {/* Featured Editorial Split */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-8 lg:gap-12 items-center">
-        <div className="aspect-[4/3] rounded-[4px] overflow-hidden bg-sand border border-sand-border shadow-subtle">
-          <img
-            src="/images/brand-story.jpg"
-            alt="Handcrafted Zewar Jewellery"
-            className="w-full h-full object-cover"
-          />
+        <div className="aspect-[4/3] rounded-[4px] overflow-hidden bg-gradient-to-br from-[#2B1E19] to-[#1F1511] border border-sand-border shadow-subtle flex items-center justify-center">
+          {storyImage ? (
+            <img
+              src={storyImage}
+              alt="Handcrafted Zewar Jewellery"
+              className="w-full h-full object-cover"
+            />
+          ) : (
+            <div className="text-center p-8 space-y-3">
+              <Gem className="w-10 h-10 text-champagne mx-auto" />
+              <p className="font-serif text-2xl text-[#FAF7F0]">{BRAND.name}</p>
+              <p className="text-[11px] uppercase tracking-[0.25em] text-champagne">Atelier & Craft</p>
+            </div>
+          )}
         </div>
         <div className="space-y-4">
           <span className="eyebrow text-champagne-dark">The Vision</span>

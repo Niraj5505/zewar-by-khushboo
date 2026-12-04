@@ -133,7 +133,7 @@ export const LoginModal = ({ isOpen, onClose, onSuccess }) => {
                 required
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="Khushboo Shah"
+                placeholder="Your full name"
                 className="w-full text-xs px-3.5 py-2.5 bg-brandWhite text-espresso border border-espresso/20 rounded-[2px] focus:outline-none focus:border-champagne"
               />
             </div>

@@ -3,18 +3,21 @@ import { Link } from 'react-router-dom';
 import { ArrowRight, Gift } from 'lucide-react';
 import { ProductCard } from '../../product/ProductCard';
 import { DiwaliDivider } from './DiwaliDivider';
-import { PRODUCTS } from '../../../data/products';
+import { useCmsStore } from '../../../admin/lib/cmsStore';
 import { useFestiveMode } from '../../../hooks/useFestiveMode';
 
 export const DiwaliGifting = () => {
   const { isActive, giftingProductIds } = useFestiveMode();
+  const products = useCmsStore((s) => s.products);
 
   if (!isActive) return null;
 
   // Filter products based on admin selection or default curated heirloom list
-  const curatedProducts = PRODUCTS.filter((p) =>
-    giftingProductIds.includes(p.id)
-  ).slice(0, 4);
+  const curatedProducts = (products || [])
+    .filter((p) => giftingProductIds.includes(p.id))
+    .slice(0, 4);
+
+  if (curatedProducts.length === 0) return null;
 
   return (
     <section className="space-y-8 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 select-none">

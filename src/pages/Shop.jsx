@@ -2,7 +2,6 @@ import React, { useState, useMemo, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { SlidersHorizontal, X, ArrowUpDown, RotateCcw } from 'lucide-react';
 import { ProductCard } from '../components/product/ProductCard';
-import { PRODUCTS as FALLBACK_PRODUCTS, CATEGORIES as FALLBACK_CATEGORIES } from '../data/products';
 import { formatPaise } from '../lib/formatINR';
 import { BRAND } from '../lib/brand';
 import { useCmsStore } from '../admin/lib/cmsStore';
@@ -42,8 +41,8 @@ export const Shop = () => {
     }
   }, [fetchProducts, fetchCategories]);
 
-  const activeProducts = cmsProducts && cmsProducts.length > 0 ? cmsProducts : FALLBACK_PRODUCTS;
-  const activeCategories = cmsCategories && cmsCategories.length > 0 ? cmsCategories : FALLBACK_CATEGORIES;
+  const activeProducts = cmsProducts || [];
+  const activeCategories = cmsCategories || [];
 
   const [selectedCategory, setSelectedCategory] = useState(categoryParam);
   const [sortBy, setSortBy] = useState('featured');

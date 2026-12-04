@@ -4,7 +4,7 @@ const BANNER_STORAGE_KEY = 'zewar.diwali.banner.v1';
 const POPUP_STORAGE_KEY = 'zewar.diwali.popup.v1';
 const OPTOUT_STORAGE_KEY = 'zewar.diwali.optout';
 const PREFS_STORAGE_KEY = 'zewar.diwali.prefs.v2';
-const SETTINGS_STORAGE_KEY = 'zewar.diwali.settings.v2';
+const SETTINGS_STORAGE_KEY = 'zewar.diwali.settings.v3';
 
 const getStoredBool = (key, defaultVal = false) => {
   try {
@@ -58,7 +58,7 @@ export const useFestiveStore = create((set, get) => ({
   giftWrappingEnabled: storedSettings.giftWrappingEnabled !== undefined ? storedSettings.giftWrappingEnabled : true,
   countdownEndDate: storedSettings.countdownEndDate || '', // optional, only if real offer
 
-  giftingProductIds: storedSettings.giftingProductIds || ['prod-1', 'prod-2', 'prod-3', 'prod-4', 'prod-7'],
+  giftingProductIds: storedSettings.giftingProductIds || [],
 
   storyTitle: storedSettings.storyTitle || 'Why We Celebrate Diwali at Zewar',
   storyText:
@@ -71,7 +71,7 @@ export const useFestiveStore = create((set, get) => ({
     'May your festive celebrations sparkle with eternal light and joyous heirlooms. Discover bespoke packaging and curated festive edits.',
   popupCtaText: storedSettings.popupCtaText || 'Explore Diwali Edits',
   popupCtaUrl: storedSettings.popupCtaUrl || '/shop',
-  popupImage: storedSettings.popupImage || '/images/hero-jewellery.jpg',
+  popupImage: storedSettings.popupImage || '',
 
   // Actions
   setPref: (key, value) => {

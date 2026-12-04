@@ -185,22 +185,11 @@ async function createTablesAndCollections() {
       }
     }
 
-    // Now import initial catalogue and seed data if collections are empty
-    console.log('\n🌱 Checking and populating initial seed data...');
+    // Now ensure only base admin account and default store settings exist (no demo data)
+    console.log('\n🌱 Ensuring clean schema & default store configuration...');
 
-    // Import initial data
     const {
-      INITIAL_PRODUCTS,
-      INITIAL_CATEGORIES,
-      INITIAL_ORDERS,
-      INITIAL_RETURNS,
-      INITIAL_CUSTOMERS,
-      INITIAL_REVIEWS,
-      INITIAL_COUPONS,
-      INITIAL_TESTIMONIALS,
-      INITIAL_NEWSLETTERS,
       INITIAL_USERS,
-      INITIAL_AUDIT_LOGS,
       INITIAL_STORE_SETTINGS,
       INITIAL_PAYMENT_SETTINGS,
       INITIAL_EMAIL_SETTINGS,
@@ -208,16 +197,6 @@ async function createTablesAndCollections() {
     } = await import('../src/admin/lib/initialData.js');
 
     const seedConfigs = [
-      { col: 'products', data: INITIAL_PRODUCTS, key: 'id' },
-      { col: 'categories', data: INITIAL_CATEGORIES, key: 'id' },
-      { col: 'orders', data: INITIAL_ORDERS, key: 'id' },
-      { col: 'returns', data: INITIAL_RETURNS, key: 'id' },
-      { col: 'customers', data: INITIAL_CUSTOMERS, key: 'id' },
-      { col: 'reviews', data: INITIAL_REVIEWS, key: 'id' },
-      { col: 'coupons', data: INITIAL_COUPONS, key: 'id' },
-      { col: 'testimonials', data: INITIAL_TESTIMONIALS, key: 'id' },
-      { col: 'newsletters', data: INITIAL_NEWSLETTERS, key: 'id' },
-      { col: 'audit_logs', data: INITIAL_AUDIT_LOGS, key: 'id' },
       {
         col: 'users',
         data: INITIAL_USERS.map((u) => ({

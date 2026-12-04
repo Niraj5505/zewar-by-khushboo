@@ -26,20 +26,32 @@ export const SalesReport = () => {
   const [groupBy, setGroupBy] = useState('day'); // 'day', 'week', 'month'
   const orders = useCmsStore((s) => s.orders);
 
-  // Sales trend data
-  const data = [
-    { period: 'Mon', revenue: 42000, orders: 4, aov: 10500 },
-    { period: 'Tue', revenue: 68000, orders: 7, aov: 9714 },
-    { period: 'Wed', revenue: 53000, orders: 5, aov: 10600 },
-    { period: 'Thu', revenue: 89000, orders: 9, aov: 9888 },
-    { period: 'Fri', revenue: 112000, orders: 12, aov: 9333 },
-    { period: 'Sat', revenue: 145000, orders: 15, aov: 9666 },
-    { period: 'Sun', revenue: 168000, orders: 18, aov: 9333 },
-  ];
+  // Real sales trend data aggregated from orders
+  const validOrders = (orders || []).filter((o) => o.fulfillmentStatus !== 'cancelled');
+  const groupedMap = new Map();
 
+  validOrders.forEach((o) => {
+    const d = new Date(o.date || o.createdAt);
+    const key = isNaN(d.getTime())
+      ? 'Recent'
+      : groupBy === 'month'
+      ? d.toLocaleDateString('en-IN', { month: 'short', year: 'numeric' })
+      : groupBy === 'week'
+      ? `Wk ${Math.ceil(d.getDate() / 7)} ${d.toLocaleDateString('en-IN', { month: 'short' })}`
+      : d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+
+    const revRupees = Math.round((o.pricing?.grandTotalPaise || o.totalPaise || 0) / 100);
+    const existing = groupedMap.get(key) || { period: key, revenue: 0, orders: 0, aov: 0 };
+    existing.revenue += revRupees;
+    existing.orders += 1;
+    existing.aov = Math.round(existing.revenue / existing.orders);
+    groupedMap.set(key, existing);
+  });
+
+  const data = Array.from(groupedMap.values());
   const totalRev = data.reduce((a, b) => a + b.revenue, 0);
   const totalOrd = data.reduce((a, b) => a + b.orders, 0);
-  const averageAov = Math.round(totalRev / totalOrd);
+  const averageAov = totalOrd > 0 ? Math.round(totalRev / totalOrd) : 0;
 
   const exportReport = () => {
     const csvContent =
@@ -73,26 +85,20 @@ export const SalesReport = () => {
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <StatCard
           title="Period Gross Turnover"
-          value={`₹${(totalRev / 1000).toFixed(0)}k`}
-          change="+24.8%"
-          isPositive={true}
-          subtext="vs previous window"
+          value={`₹${totalRev.toLocaleString('en-IN')}`}
+          subtext="Recorded order revenue"
           icon={DollarSign}
         />
         <StatCard
           title="Total Orders Count"
           value={totalOrd}
-          change="+15.2%"
-          isPositive={true}
           subtext="Completed purchases"
           icon={CreditCard}
         />
         <StatCard
           title="Average Order Value (AOV)"
           value={`₹${averageAov.toLocaleString('en-IN')}`}
-          change="+8.3%"
-          isPositive={true}
-          subtext="Healthy luxury basket"
+          subtext="Average basket size"
           icon={TrendingUp}
         />
       </div>

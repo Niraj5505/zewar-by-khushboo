@@ -69,12 +69,10 @@ export const DiwaliCollectionBanner = () => {
                   background: 'radial-gradient(circle, rgba(232,163,61,0.2) 0%, rgba(198,161,91,0.08) 60%, transparent 80%)',
                 }}
               >
-                <div className="w-56 h-56 rounded-[4px] overflow-hidden border border-champagne/40 shadow-2xl transform hover:scale-105 transition-transform duration-700">
-                  <img
-                    src="/images/festive-chandbali.jpg"
-                    alt="Festive Chandbali Jewellery"
-                    className="w-full h-full object-cover"
-                  />
+                <div className="w-56 h-56 rounded-[4px] overflow-hidden border border-champagne/40 shadow-2xl bg-[#2B1E19] flex flex-col items-center justify-center p-6 text-center space-y-2">
+                  <Sparkles className="w-8 h-8 text-champagne" />
+                  <span className="font-serif text-xl text-[#FAF7F0]">Zewar Edit</span>
+                  <span className="text-[10px] uppercase tracking-[0.2em] text-champagne">Handcrafted Jewellery</span>
                 </div>
               </div>
             </div>
