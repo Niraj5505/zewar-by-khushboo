@@ -33,11 +33,22 @@ export const Home = () => {
   const fetchHomepageSections = useCmsStore((s) => s.fetchHomepageSections);
   const fetchStoreSettings = useCmsStore((s) => s.fetchStoreSettings);
 
+  const [liveIgPosts, setLiveIgPosts] = React.useState([]);
+
   React.useEffect(() => {
     fetchProducts(true);
     fetchCategories();
     fetchHomepageSections();
     fetchStoreSettings();
+
+    fetch('/api/instagram/feed')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data?.success && Array.isArray(data.posts)) {
+          setLiveIgPosts(data.posts);
+        }
+      })
+      .catch(() => {});
 
     if (typeof window !== 'undefined' && window.BroadcastChannel) {
       try {
@@ -64,7 +75,21 @@ export const Home = () => {
   const activeProducts = products || [];
   const activeCategories = categories || [];
   const publishedTestimonials = (testimonials || []).filter((t) => t.published);
-  const activeInstagram = (instagram || []).filter((item) => item.active && item.imageUrl);
+  const manualInstagram = (instagram || []).filter((item) => item.active && item.imageUrl);
+  const activeInstagram =
+    manualInstagram.length > 0
+      ? manualInstagram
+      : liveIgPosts.length > 0
+      ? liveIgPosts
+      : activeProducts
+          .filter((p) => p.status !== 'archived' && ((Array.isArray(p.images) && p.images[0]) || p.image))
+          .slice(0, 4)
+          .map((p) => ({
+            id: `ig-fallback-${p.id}`,
+            imageUrl: (Array.isArray(p.images) && p.images[0]) || p.image,
+            caption: p.name,
+            postUrl: BRAND.instagramUrl,
+          }));
   const bestSellers = activeProducts.filter((p) => p.isBestSeller && p.status !== 'archived').slice(0, 4);
 
   // Dynamic Hero Section Config from Admin Homepage Editor

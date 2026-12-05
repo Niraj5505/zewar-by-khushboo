@@ -8,6 +8,7 @@ import contactSendHandler from './_routes/contact/send.js';
 import couponsListHandler from './_routes/coupons/list.js';
 import customersListHandler from './_routes/customers/list.js';
 import emailSendHandler from './_routes/email/send.js';
+import instagramFeedHandler from './_routes/instagram/feed.js';
 import newsletterSubscribeHandler from './_routes/newsletter/subscribe.js';
 import ordersCreateHandler from './_routes/orders/create.js';
 import ordersListHandler from './_routes/orders/list.js';
@@ -34,6 +35,7 @@ const routes = {
   'coupons/list': couponsListHandler,
   'customers/list': customersListHandler,
   'email/send': emailSendHandler,
+  'instagram/feed': instagramFeedHandler,
   'newsletter/subscribe': newsletterSubscribeHandler,
   'orders/create': ordersCreateHandler,
   'orders/list': ordersListHandler,
