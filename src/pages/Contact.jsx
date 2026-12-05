@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { SeoMeta } from '../components/seo/SeoMeta';
 import { Mail, Phone, Send, CheckCircle2 } from 'lucide-react';
 import { InstagramIcon } from '../components/ui/Icons';
 import { BRAND } from '../lib/brand';
@@ -49,6 +50,11 @@ export const Contact = () => {
 
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-16 space-y-12">
+      <SeoMeta
+        title="Contact Us | Zewar by Khushboo"
+        description="Get in touch with Zewar by Khushboo for custom bridal jewellery orders, styling guidance, and order support."
+        path="/contact"
+      />
       
       <div className="text-center space-y-3 max-w-xl mx-auto">
         <span className="eyebrow text-champagne-dark">We Would Love to Hear from You</span>

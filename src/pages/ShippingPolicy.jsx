@@ -1,8 +1,14 @@
 import React from 'react';
+import { SeoMeta } from '../components/seo/SeoMeta';
 
 export const ShippingPolicy = () => {
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-16 space-y-6">
+      <SeoMeta
+        title="Shipping & Delivery Policy | Zewar by Khushboo"
+        description="Read Zewar by Khushboo's shipping timelines, dispatch details, and pan-India delivery policy for royal heritage jewellery."
+        path="/shipping-policy"
+      />
       <div className="border-b border-sand-border pb-4">
         <span className="eyebrow text-champagne-dark">Customer Service</span>
         <h1 className="font-serif text-3xl font-medium text-espresso mt-1">

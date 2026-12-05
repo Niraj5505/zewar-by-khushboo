@@ -1,4 +1,5 @@
 import React from 'react';
+import { SeoMeta } from '../components/seo/SeoMeta';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowRight, Heart, Sparkles, ShieldCheck, Truck, Star, Gem } from 'lucide-react';
 import { InstagramIcon } from '../components/ui/Icons';
@@ -86,6 +87,11 @@ export const Home = () => {
 
   return (
     <div className="space-y-16 sm:space-y-24 pb-16">
+      <SeoMeta
+        title="Zewar by Khushboo | Royal Heritage Rajputana Jewellery"
+        description="Shop handcrafted royal heritage Rajputana jewellery — Kundan bridal chokers, pearl necklace sets, meenakari earrings & statement jhumkas by Zewar by Khushboo."
+        path="/"
+      />
       
       {/* 1. HERO SECTION */}
       <section className="relative pt-4 sm:pt-8 overflow-hidden">

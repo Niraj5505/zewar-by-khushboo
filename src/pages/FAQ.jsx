@@ -1,4 +1,5 @@
 import React from 'react';
+import { SeoMeta } from '../components/seo/SeoMeta';
 import { Accordion } from '../components/ui/Accordion';
 
 export const FAQ = () => {
@@ -31,6 +32,11 @@ export const FAQ = () => {
 
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-16 space-y-8">
+      <SeoMeta
+        title="Frequently Asked Questions | Zewar by Khushboo"
+        description="Find answers about Zewar by Khushboo jewellery materials, 22k micron gold plating, pan-India delivery, care instructions, and returns."
+        path="/faq"
+      />
       <div className="text-center space-y-2">
         <span className="eyebrow text-champagne-dark">Help Center</span>
         <h1 className="font-serif text-3xl sm:text-4xl font-medium text-espresso">

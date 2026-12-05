@@ -1,4 +1,5 @@
 import React, { useEffect } from 'react';
+import { SeoMeta } from '../../components/seo/SeoMeta';
 import { Outlet, useLocation, Link } from 'react-router-dom';
 import { Sidebar } from './Sidebar';
 import { Topbar } from './Topbar';
@@ -32,6 +33,12 @@ export const AdminLayout = () => {
 
   return (
     <div className="min-h-screen bg-[#FAF7F0] text-espresso font-sans flex relative overflow-x-hidden">
+      <SeoMeta
+        title="Admin Panel | Zewar by Khushboo"
+        description="Zewar by Khushboo store administration."
+        path={location.pathname}
+        noIndex={true}
+      />
       {/* Mobile Drawer Backdrop */}
       {isMobileSidebarOpen && (
         <div

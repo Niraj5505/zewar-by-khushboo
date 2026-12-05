@@ -19,6 +19,7 @@ import reviewsListHandler from './_routes/reviews/list.js';
 import reviewsUpdateHandler from './_routes/reviews/update.js';
 import settingsHomepageHandler from './_routes/settings/homepage.js';
 import settingsStoreHandler from './_routes/settings/store.js';
+import sitemapHandler from './_routes/sitemap.js';
 import uploadImageHandler from './_routes/upload/image.js';
 import { sendJson } from './_utils.js';
 
@@ -44,13 +45,15 @@ const routes = {
   'reviews/update': reviewsUpdateHandler,
   'settings/homepage': settingsHomepageHandler,
   'settings/store': settingsStoreHandler,
+  'sitemap': sitemapHandler,
+  'sitemap.xml': sitemapHandler,
   'upload/image': uploadImageHandler,
 };
 
 export default async function handler(req, res) {
-  // Extract path after /api/
+  // Extract path after /api/ (or root-rewritten paths like /sitemap.xml)
   const url = req.url || '';
-  const pathname = url.split('?')[0].replace(/^\/api\/?/, '').replace(/\/$/, '');
+  const pathname = url.split('?')[0].replace(/^\/api\/?/, '').replace(/^\/+/, '').replace(/\/$/, '');
 
   const matched = routes[pathname];
   if (matched) {

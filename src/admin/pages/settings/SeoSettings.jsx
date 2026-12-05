@@ -10,6 +10,8 @@ export const SeoSettings = () => {
 
   const [formData, setFormData] = useState({ ...seoSettings });
   const [sitemapRegenerated, setSitemapRegenerated] = useState(false);
+  const [sitemapStatus, setSitemapStatus] = useState('');
+  const [isCheckingSitemap, setIsCheckingSitemap] = useState(false);
   const [saved, setSaved] = useState(false);
 
   const handleSave = (e) => {
@@ -19,9 +21,25 @@ export const SeoSettings = () => {
     setTimeout(() => setSaved(false), 2000);
   };
 
-  const handleRegenerateSitemap = () => {
-    setSitemapRegenerated(true);
-    setTimeout(() => setSitemapRegenerated(false), 3000);
+  const handleRegenerateSitemap = async () => {
+    setIsCheckingSitemap(true);
+    setSitemapStatus('');
+    try {
+      const res = await fetch('/sitemap.xml?t=' + Date.now());
+      if (res.ok) {
+        const xml = await res.text();
+        const urlCount = (xml.match(/<url>/g) || []).length;
+        setSitemapRegenerated(true);
+        setSitemapStatus(`Verified ${urlCount} URLs in live sitemap`);
+      } else {
+        setSitemapStatus(`Failed (HTTP ${res.status})`);
+      }
+    } catch {
+      setSitemapStatus('Could not reach /sitemap.xml');
+    } finally {
+      setIsCheckingSitemap(false);
+      setTimeout(() => setSitemapRegenerated(false), 4000);
+    }
   };
 
   return (
@@ -103,20 +121,50 @@ export const SeoSettings = () => {
         </div>
 
         <div className="pt-4 border-t border-sand-border/70 space-y-4">
-          <div className="flex items-center justify-between pb-2 border-b border-sand-border/70">
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-sand-border/70">
             <h3 className="font-serif text-base font-medium text-espresso flex items-center gap-2">
               <FileCode className="w-4 h-4 text-champagne-dark" />
-              <span>Robots.txt Configuration</span>
+              <span>Robots.txt & Sitemap Configuration</span>
             </h3>
-            <button
-              type="button"
-              onClick={handleRegenerateSitemap}
-              className="inline-flex items-center gap-1.5 px-3 py-1 bg-ivory border border-sand-border hover:bg-sand/30 text-espresso text-xs font-semibold rounded"
-            >
-              <RefreshCw className="w-3 h-3 text-champagne-dark" />
-              <span>{sitemapRegenerated ? '✓ Sitemap Rebuilt' : 'Regenerate Sitemap.xml'}</span>
-            </button>
+            <div className="flex items-center gap-2">
+              <a
+                href="/sitemap.xml"
+                target="_blank"
+                rel="noreferrer"
+                className="text-xs text-champagne-dark hover:underline font-medium"
+              >
+                View Sitemap.xml
+              </a>
+              <span className="text-espresso/30">|</span>
+              <a
+                href="/robots.txt"
+                target="_blank"
+                rel="noreferrer"
+                className="text-xs text-champagne-dark hover:underline font-medium"
+              >
+                View Robots.txt
+              </a>
+              <button
+                type="button"
+                onClick={handleRegenerateSitemap}
+                disabled={isCheckingSitemap}
+                className="inline-flex items-center gap-1.5 px-3 py-1 bg-ivory border border-sand-border hover:bg-sand/30 text-espresso text-xs font-semibold rounded disabled:opacity-60"
+              >
+                <RefreshCw className={`w-3 h-3 text-champagne-dark ${isCheckingSitemap ? 'animate-spin' : ''}`} />
+                <span>
+                  {isCheckingSitemap
+                    ? 'Verifying...'
+                    : sitemapRegenerated
+                    ? '✓ Sitemap Verified'
+                    : 'Verify Sitemap.xml'}
+                </span>
+              </button>
+            </div>
           </div>
+
+          {sitemapStatus && (
+            <p className="text-xs text-espresso/75 font-medium">{sitemapStatus}</p>
+          )}
 
           <textarea
             rows={5}

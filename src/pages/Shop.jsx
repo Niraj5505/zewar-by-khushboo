@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
+import { SeoMeta } from '../components/seo/SeoMeta';
 import { useSearchParams } from 'react-router-dom';
 import { SlidersHorizontal, X, ArrowUpDown, RotateCcw } from 'lucide-react';
 import { ProductCard } from '../components/product/ProductCard';
@@ -126,6 +127,15 @@ export const Shop = () => {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-8">
+      <SeoMeta
+        title={
+          categoryParam && categoryParam !== 'all'
+            ? `${categoryParam.charAt(0).toUpperCase() + categoryParam.slice(1)} | Zewar by Khushboo`
+            : 'Shop Royal Heritage Jewellery | Zewar by Khushboo'
+        }
+        description="Explore Zewar by Khushboo's curated collection of Kundan bridal chokers, pearl necklaces, meenakari sets, and royal statement earrings."
+        path={categoryParam && categoryParam !== 'all' ? `/shop?category=${encodeURIComponent(categoryParam)}` : '/shop'}
+      />
       {/* 1. Header Banner */}
       <div className="text-center space-y-2 max-w-2xl mx-auto">
         <span className="eyebrow text-champagne-dark">Curated Selection</span>

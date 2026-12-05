@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { SeoMeta } from '../components/seo/SeoMeta';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import {
   Star,
@@ -371,6 +372,83 @@ export const Product = () => {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10 space-y-12 sm:space-y-16">
+      <SeoMeta
+        title={`${product.name} | Zewar by Khushboo`}
+        description={
+          product.subtitle ||
+          product.description ||
+          `${product.name} — Handcrafted royal heritage jewellery by Zewar by Khushboo.`
+        }
+        path={`/product/${product.slug || product.id}`}
+        image={galleryImages[0]}
+        type="product"
+        schema={[
+          {
+            '@context': 'https://schema.org',
+            '@type': 'Product',
+            name: product.name,
+            description: product.description || product.subtitle || product.name,
+            image: galleryImages.length > 0
+              ? galleryImages.map((img) =>
+                  img.startsWith('http')
+                    ? img
+                    : `https://www.zewarbykhusboo.shop${img.startsWith('/') ? '' : '/'}${img}`
+                )
+              : undefined,
+            sku: product.sku || product.id,
+            brand: {
+              '@type': 'Brand',
+              name: 'Zewar by Khushboo',
+            },
+            offers: {
+              '@type': 'Offer',
+              url: `https://www.zewarbykhusboo.shop/product/${product.slug || product.id}`,
+              priceCurrency: 'INR',
+              price: product.pricePaise ? (product.pricePaise / 100).toFixed(2) : undefined,
+              availability:
+                product.stock !== undefined && product.stock <= 0
+                  ? 'https://schema.org/OutOfStock'
+                  : 'https://schema.org/InStock',
+              itemCondition: 'https://schema.org/NewCondition',
+            },
+            ...(productReviews.length > 0
+              ? {
+                  aggregateRating: {
+                    '@type': 'AggregateRating',
+                    ratingValue: (
+                      productReviews.reduce((acc, r) => acc + (Number(r.rating) || 5), 0) / productReviews.length
+                    ).toFixed(1),
+                    reviewCount: productReviews.length,
+                  },
+                }
+              : {}),
+          },
+          {
+            '@context': 'https://schema.org',
+            '@type': 'BreadcrumbList',
+            itemListElement: [
+              {
+                '@type': 'ListItem',
+                position: 1,
+                name: 'Home',
+                item: 'https://www.zewarbykhusboo.shop/',
+              },
+              {
+                '@type': 'ListItem',
+                position: 2,
+                name: product.categoryName || product.category || 'Jewellery',
+                item: `https://www.zewarbykhusboo.shop/shop?category=${encodeURIComponent(product.category || 'all')}`,
+              },
+              {
+                '@type': 'ListItem',
+                position: 3,
+                name: product.name,
+                item: `https://www.zewarbykhusboo.shop/product/${product.slug || product.id}`,
+              },
+            ],
+          },
+        ]}
+      />
       {/* 1. Breadcrumbs */}
       <nav className="flex items-center gap-1.5 text-xs text-espresso/60 font-sans">
         <Link to="/" className="hover:text-espresso">Home</Link>

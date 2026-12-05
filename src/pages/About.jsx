@@ -1,4 +1,5 @@
 import React from 'react';
+import { SeoMeta } from '../components/seo/SeoMeta';
 import { Link } from 'react-router-dom';
 import { Sparkles, Heart, ShieldCheck, ArrowRight, Gem } from 'lucide-react';
 import { BRAND } from '../lib/brand';
@@ -11,6 +12,11 @@ export const About = () => {
 
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-16 space-y-16">
+      <SeoMeta
+        title="Our Heritage Story | Zewar by Khushboo"
+        description="Discover the story behind Zewar by Khushboo — handcrafted Rajputana heritage jewellery celebrating timeless royal artistry and Kundan craftsmanship."
+        path="/about"
+      />
       
       {/* Header */}
       <div className="text-center space-y-3 max-w-2xl mx-auto">
