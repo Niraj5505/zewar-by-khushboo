@@ -86,7 +86,7 @@ export const Home = () => {
   const storyImage = storySection?.storyImage || '';
 
   return (
-    <div className="space-y-16 sm:space-y-24 pb-16">
+    <div className="space-y-10 sm:space-y-24 pb-12 sm:pb-16">
       <SeoMeta
         title="Zewar by Khushboo | Royal Heritage Rajputana Jewellery"
         description="Shop handcrafted royal heritage Rajputana jewellery — Kundan bridal chokers, pearl necklace sets, meenakari earrings & statement jhumkas by Zewar by Khushboo."
@@ -94,7 +94,53 @@ export const Home = () => {
       />
       
       {/* 1. HERO SECTION */}
-      <section className="relative pt-4 sm:pt-8 overflow-hidden">
+      {/* Mobile-only bespoke editorial hero */}
+      <section className="sm:hidden relative w-full overflow-hidden bg-[#1D130F]">
+        <div className="relative w-full aspect-[4/5] max-h-[540px]">
+          {heroImage ? (
+            <img
+              src={heroImage}
+              alt="Zewar Handcrafted Jewellery"
+              className="w-full h-full object-cover object-center"
+            />
+          ) : (
+            <div className="w-full h-full bg-gradient-to-br from-[#2B1E19] via-[#3A2820] to-[#1F1511] flex items-center justify-center">
+              <Gem className="w-10 h-10 text-champagne/60" />
+            </div>
+          )}
+          <div className="absolute inset-0 bg-gradient-to-t from-[#160E0B]/95 via-[#160E0B]/45 to-transparent pointer-events-none" />
+
+          <div className="absolute inset-x-0 bottom-0 px-5 pb-6 pt-12 space-y-3">
+            <p className="text-[10px] uppercase tracking-[0.22em] text-champagne font-medium">
+              Heirloom Indian Craftsmanship
+            </p>
+            <h1 className="font-serif text-[2rem] leading-[1.12] text-[#FAF7F0] font-normal tracking-tight">
+              <FestiveHeadline>{heroHeadline}</FestiveHeadline>
+            </h1>
+            <p className="font-sans text-xs text-[#FAF7F0]/80 leading-relaxed line-clamp-2 max-w-xs">
+              {heroSubheadline}
+            </p>
+            <div className="grid grid-cols-2 gap-2.5 pt-2">
+              <Link
+                to={heroPrimaryLink}
+                className="flex items-center justify-center gap-1.5 py-3 bg-[#FAF7F0] text-[#241813] text-[11px] uppercase tracking-[0.16em] font-semibold"
+              >
+                <span>{heroPrimaryText}</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
+              <a
+                href={heroSecondaryLink}
+                className="flex items-center justify-center py-3 border border-[#FAF7F0]/45 text-[#FAF7F0] text-[11px] uppercase tracking-[0.16em] font-medium backdrop-blur-[2px]"
+              >
+                <span>Collections</span>
+              </a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Desktop / Tablet Hero (unchanged) */}
+      <section className="hidden sm:block relative pt-8 overflow-hidden">
         <DiwaliHeroScene>
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-20">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
@@ -177,40 +223,48 @@ export const Home = () => {
       <DiwaliCountdown />
 
       {/* 2. TRUST INDICATORS BAR */}
-      <section className="border-y border-sand-border bg-[#F8F4EC]/80 py-6 sm:py-8">
+      <section className="border-y border-sand-border bg-[#F8F4EC]/80 py-4 sm:py-8">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-6 text-center">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-6">
             
-            <div className="flex flex-col items-center justify-center space-y-1.5 p-2">
-              <div className="w-10 h-10 rounded-full bg-sand/60 flex items-center justify-center text-champagne-dark mb-1">
-                <Heart className="w-5 h-5 fill-champagne/20" />
+            <div className="flex flex-row sm:flex-col items-center justify-start sm:justify-center gap-2.5 sm:gap-0 sm:space-y-1.5 py-1.5 px-1 sm:p-2 text-left sm:text-center">
+              <div className="sm:w-10 sm:h-10 sm:rounded-full sm:bg-sand/60 flex items-center justify-center text-champagne-dark shrink-0 sm:mb-1">
+                <Heart className="w-4 h-4 sm:w-5 sm:h-5 fill-champagne/20" />
               </div>
-              <h4 className="text-xs uppercase tracking-widest font-bold text-espresso">Handmade</h4>
-              <p className="text-[11px] text-espresso/60 font-sans">with Love</p>
+              <div>
+                <h4 className="text-[11px] sm:text-xs uppercase tracking-wider sm:tracking-widest font-semibold sm:font-bold text-espresso">Handmade</h4>
+                <p className="text-[10px] sm:text-[11px] text-espresso/60 font-sans">with Love</p>
+              </div>
             </div>
 
-            <div className="flex flex-col items-center justify-center space-y-1.5 p-2">
-              <div className="w-10 h-10 rounded-full bg-sand/60 flex items-center justify-center text-champagne-dark mb-1">
-                <Sparkles className="w-5 h-5" />
+            <div className="flex flex-row sm:flex-col items-center justify-start sm:justify-center gap-2.5 sm:gap-0 sm:space-y-1.5 py-1.5 px-1 sm:p-2 text-left sm:text-center">
+              <div className="sm:w-10 sm:h-10 sm:rounded-full sm:bg-sand/60 flex items-center justify-center text-champagne-dark shrink-0 sm:mb-1">
+                <Sparkles className="w-4 h-4 sm:w-5 sm:h-5" />
               </div>
-              <h4 className="text-xs uppercase tracking-widest font-bold text-espresso">Premium Quality</h4>
-              <p className="text-[11px] text-espresso/60 font-sans">Materials</p>
+              <div>
+                <h4 className="text-[11px] sm:text-xs uppercase tracking-wider sm:tracking-widest font-semibold sm:font-bold text-espresso">Premium Quality</h4>
+                <p className="text-[10px] sm:text-[11px] text-espresso/60 font-sans">Materials</p>
+              </div>
             </div>
 
-            <div className="flex flex-col items-center justify-center space-y-1.5 p-2">
-              <div className="w-10 h-10 rounded-full bg-sand/60 flex items-center justify-center text-champagne-dark mb-1">
-                <ShieldCheck className="w-5 h-5" />
+            <div className="flex flex-row sm:flex-col items-center justify-start sm:justify-center gap-2.5 sm:gap-0 sm:space-y-1.5 py-1.5 px-1 sm:p-2 text-left sm:text-center">
+              <div className="sm:w-10 sm:h-10 sm:rounded-full sm:bg-sand/60 flex items-center justify-center text-champagne-dark shrink-0 sm:mb-1">
+                <ShieldCheck className="w-4 h-4 sm:w-5 sm:h-5" />
               </div>
-              <h4 className="text-xs uppercase tracking-widest font-bold text-espresso">Secure Payments</h4>
-              <p className="text-[11px] text-espresso/60 font-sans">(UPI / Cards)</p>
+              <div>
+                <h4 className="text-[11px] sm:text-xs uppercase tracking-wider sm:tracking-widest font-semibold sm:font-bold text-espresso">Secure Payments</h4>
+                <p className="text-[10px] sm:text-[11px] text-espresso/60 font-sans">UPI / Cards</p>
+              </div>
             </div>
 
-            <div className="flex flex-col items-center justify-center space-y-1.5 p-2">
-              <div className="w-10 h-10 rounded-full bg-sand/60 flex items-center justify-center text-champagne-dark mb-1">
-                <Truck className="w-5 h-5" />
+            <div className="flex flex-row sm:flex-col items-center justify-start sm:justify-center gap-2.5 sm:gap-0 sm:space-y-1.5 py-1.5 px-1 sm:p-2 text-left sm:text-center">
+              <div className="sm:w-10 sm:h-10 sm:rounded-full sm:bg-sand/60 flex items-center justify-center text-champagne-dark shrink-0 sm:mb-1">
+                <Truck className="w-4 h-4 sm:w-5 sm:h-5" />
               </div>
-              <h4 className="text-xs uppercase tracking-widest font-bold text-espresso">Pan India Shipping</h4>
-              <p className="text-[11px] text-espresso/60 font-sans">(5-7 Days)</p>
+              <div>
+                <h4 className="text-[11px] sm:text-xs uppercase tracking-wider sm:tracking-widest font-semibold sm:font-bold text-espresso">Pan India Shipping</h4>
+                <p className="text-[10px] sm:text-[11px] text-espresso/60 font-sans">5-7 Days</p>
+              </div>
             </div>
 
           </div>
@@ -262,18 +316,18 @@ export const Home = () => {
             <div className="grid grid-cols-1 lg:grid-cols-12 items-center">
               
               {/* Left Editorial text */}
-              <div className="lg:col-span-6 p-8 sm:p-12 lg:p-16 space-y-6">
+              <div className="order-2 lg:order-1 lg:col-span-6 p-5 sm:p-12 lg:p-16 space-y-4 sm:space-y-6">
                 <span className="eyebrow text-champagne-dark">Our Philosophy</span>
-                <h2 className="font-serif text-3xl sm:text-4xl text-espresso font-medium leading-snug">
+                <h2 className="font-serif text-2xl sm:text-4xl text-espresso font-medium leading-snug">
                   {storyHeadline}
                 </h2>
-                <p className="font-sans text-sm sm:text-base text-espresso/75 leading-relaxed max-w-md">
+                <p className="font-sans text-xs sm:text-base text-espresso/75 leading-relaxed max-w-md">
                   Zewar by Khushboo brings you handcrafted designs that blend tradition with modern elegance. Every pearl is knotted by hand, every stone framed in gold foil with reverence.
                 </p>
-                <div className="pt-2">
+                <div className="pt-1 sm:pt-2">
                   <Link
                     to="/shop"
-                    className="inline-flex items-center gap-2 px-6 py-3 bg-espresso text-ivory text-xs uppercase tracking-widest font-semibold rounded-[2px] hover:bg-espresso-light transition-all"
+                    className="w-full sm:w-auto justify-center inline-flex items-center gap-2 px-6 py-3 bg-espresso text-ivory text-xs uppercase tracking-widest font-semibold rounded-[2px] hover:bg-espresso-light transition-all"
                   >
                     <span>Explore Collections</span>
                     <ArrowRight className="w-3.5 h-3.5 text-champagne" />
@@ -282,7 +336,7 @@ export const Home = () => {
               </div>
 
               {/* Right Hand / Brand Story Image */}
-              <div className="lg:col-span-6 h-72 sm:h-96 lg:h-full relative overflow-hidden bg-gradient-to-br from-sand/60 to-ivory flex items-center justify-center">
+              <div className="order-1 lg:order-2 lg:col-span-6 h-60 sm:h-96 lg:h-full relative overflow-hidden bg-gradient-to-br from-sand/60 to-ivory flex items-center justify-center">
                 {storyImage ? (
                   <img
                     src={storyImage}
