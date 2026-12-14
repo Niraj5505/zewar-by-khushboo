@@ -12,6 +12,11 @@ import {
   Sparkles,
   MapPin,
   User,
+  QrCode,
+  Copy,
+  Check,
+  MessageCircle,
+  AlertTriangle,
 } from 'lucide-react';
 import { useCartStore } from '../store/cartStore';
 import { useAuthStore } from '../store/authStore';
@@ -56,10 +61,21 @@ export const Checkout = () => {
     state: defaultAddr?.state || '',
     pincode: defaultAddr?.pincode || '',
     deliveryNotes: '',
-    paymentMethod: 'razorpay', // 'razorpay' | 'cod' | 'upi'
+    paymentMethod: 'upi_qr', // 'upi_qr' | 'razorpay' | 'cod'
   });
 
   const [errors, setErrors] = useState({});
+  const [copiedUpi, setCopiedUpi] = useState(false);
+
+  const UPI_ID = '7627040071@ybl';
+  const WHATSAPP_PAYMENT_NUMBER = '917627040071';
+
+  const handleCopyUpi = () => {
+    navigator.clipboard?.writeText(UPI_ID);
+    setCopiedUpi(true);
+    showToast('UPI ID copied: 7627040071@ybl', 'success');
+    setTimeout(() => setCopiedUpi(false), 2000);
+  };
 
   const subtotal = getSubtotalPaise();
   const discount = getDiscountPaise();
@@ -144,8 +160,13 @@ export const Checkout = () => {
           taxPaise: Math.round(subtotal * 0.03),
           grandTotalPaise: total,
         },
-        paymentMethod: formData.paymentMethod === 'cod' ? 'Cash on Delivery (COD)' : 'Razorpay (Prepaid)',
-        paymentStatus: formData.paymentMethod === 'cod' ? 'pending' : 'paid',
+        paymentMethod:
+          formData.paymentMethod === 'upi_qr'
+            ? 'UPI QR (7627040071@ybl) - Awaiting WhatsApp Proof'
+            : formData.paymentMethod === 'cod'
+            ? 'Cash on Delivery (COD)'
+            : 'Razorpay (Prepaid)',
+        paymentStatus: formData.paymentMethod === 'razorpay' ? 'paid' : 'pending',
         notes: formData.deliveryNotes || '',
       };
 
@@ -191,14 +212,23 @@ export const Checkout = () => {
   };
 
   if (step === 4) {
+    const isUpiQr = formData.paymentMethod === 'upi_qr';
+    const whatsappProofUrl = `https://wa.me/${WHATSAPP_PAYMENT_NUMBER}?text=${encodeURIComponent(
+      `Hello Zewar by Khushboo, I have paid ${formatPaise(total)} via UPI QR (${UPI_ID}) for Order ${orderId} (${formData.fullName}). Attaching my payment proof screenshot below.`
+    )}`;
+
     return (
       <div className="max-w-2xl mx-auto px-4 py-16 sm:py-24 text-center space-y-6">
-        <div className="w-16 h-16 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center mx-auto">
-          <CheckCircle2 className="w-10 h-10" />
+        <div className={`w-16 h-16 rounded-full flex items-center justify-center mx-auto ${
+          isUpiQr ? 'bg-amber-100 text-amber-700' : 'bg-emerald-100 text-emerald-700'
+        }`}>
+          {isUpiQr ? <MessageCircle className="w-9 h-9" /> : <CheckCircle2 className="w-10 h-10" />}
         </div>
 
         <div className="space-y-2">
-          <span className="eyebrow text-champagne-dark">Order Confirmed</span>
+          <span className="eyebrow text-champagne-dark">
+            {isUpiQr ? 'Pending Payment Proof' : 'Order Confirmed'}
+          </span>
           <h1 className="font-serif text-3xl sm:text-4xl font-medium text-espresso">
             Thank you, {formData.fullName}!
           </h1>
@@ -206,6 +236,32 @@ export const Checkout = () => {
             Order Reference: <strong className="text-espresso font-mono">{orderId}</strong>
           </p>
         </div>
+
+        {isUpiQr && (
+          <div className="p-5 bg-amber-50 border border-amber-300 rounded-[4px] text-left space-y-3">
+            <div className="flex items-start gap-2.5 text-amber-900">
+              <AlertTriangle className="w-5 h-5 text-amber-600 flex-shrink-0 mt-0.5" />
+              <div className="text-xs sm:text-sm space-y-1">
+                <p className="font-bold">Important Note: Send Payment Proof to Confirm Order</p>
+                <p className="text-amber-800 leading-relaxed">
+                  Please send a screenshot / photo of your <strong>{formatPaise(total)}</strong> payment to WhatsApp{' '}
+                  <strong>7627040071</strong>. Your order will only get confirmed after we receive your payment proof.
+                </p>
+              </div>
+            </div>
+            <div className="flex flex-col sm:flex-row gap-2.5 pt-1">
+              <a
+                href={whatsappProofUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="flex-1 inline-flex items-center justify-center gap-2 px-5 py-3 bg-[#25D366] hover:bg-[#1EBE5B] text-white text-xs uppercase tracking-wider font-bold rounded-[2px] transition-colors"
+              >
+                <MessageCircle className="w-4 h-4" />
+                <span>Send Payment Proof on WhatsApp (7627040071)</span>
+              </a>
+            </div>
+          </div>
+        )}
 
         <div className="p-3.5 bg-sand/40 border border-champagne/40 rounded-[3px] text-xs text-espresso/80 flex items-center justify-center gap-2">
           <DiyaIcon className="w-4 h-4 text-champagne-dark flex-shrink-0" />
@@ -225,10 +281,16 @@ export const Checkout = () => {
           </div>
           <div className="flex justify-between border-b border-sand-border pb-3">
             <span className="text-espresso/60">Payment Method:</span>
-            <span className="font-semibold text-espresso uppercase">{formData.paymentMethod} (Verified)</span>
+            <span className="font-semibold text-espresso">
+              {isUpiQr
+                ? 'UPI QR (7627040071@ybl) — Awaiting WhatsApp Proof'
+                : formData.paymentMethod === 'cod'
+                ? 'Cash on Delivery (COD)'
+                : 'RAZORPAY (Verified)'}
+            </span>
           </div>
           <div className="flex justify-between pt-1 font-serif text-base font-bold text-espresso">
-            <span>Total Paid:</span>
+            <span>{isUpiQr ? 'Total Payable:' : 'Total Paid:'}</span>
             <span>{formatPaise(total)}</span>
           </div>
         </div>
@@ -533,6 +595,97 @@ export const Checkout = () => {
 
               {/* Payment methods */}
               <div className="space-y-3">
+                {/* 1. PhonePe / UPI QR Code Payment */}
+                <label className={`block p-4 border rounded-[3px] cursor-pointer transition-all ${
+                  formData.paymentMethod === 'upi_qr'
+                    ? 'border-champagne bg-sand/20'
+                    : 'border-sand-border bg-brandWhite'
+                }`}>
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                      <input
+                        type="radio"
+                        name="paymentMethod"
+                        value="upi_qr"
+                        checked={formData.paymentMethod === 'upi_qr'}
+                        onChange={handleInputChange}
+                        className="accent-champagne"
+                      />
+                      <div>
+                        <span className="text-xs font-bold text-espresso block">
+                          Pay via UPI / PhonePe QR Code ({UPI_ID})
+                        </span>
+                        <span className="text-[11px] text-espresso/60">
+                          Scan &amp; pay using PhonePe, GPay, Paytm or any UPI app, then send payment proof on WhatsApp
+                        </span>
+                      </div>
+                    </div>
+                    <QrCode className="w-5 h-5 text-champagne flex-shrink-0" />
+                  </div>
+                </label>
+
+                {formData.paymentMethod === 'upi_qr' && (
+                  <div className="p-4 sm:p-5 bg-[#FAF7F0] border border-champagne/60 rounded-[4px] space-y-4">
+                    <div className="flex flex-col sm:flex-row items-center gap-5">
+                      <div className="w-52 sm:w-56 flex-shrink-0 bg-white border border-sand-border rounded-[4px] p-2 shadow-sm">
+                        <img
+                          src="/images/upi-qr.jpg"
+                          alt="PhonePe UPI QR Code - Khushabu Chouhan (7627040071@ybl)"
+                          className="w-full h-auto object-contain rounded-[2px]"
+                        />
+                      </div>
+
+                      <div className="flex-1 space-y-3 text-left w-full">
+                        <div>
+                          <span className="text-[10px] uppercase tracking-widest font-bold text-champagne-dark block">
+                            Scan &amp; Pay Exact Amount
+                          </span>
+                          <p className="font-serif text-xl font-bold text-espresso mt-0.5">
+                            {formatPaise(total)}
+                          </p>
+                          <p className="text-xs text-espresso/75 mt-0.5">
+                            Payee: <strong>Khushabu Chouhan</strong>
+                          </p>
+                        </div>
+
+                        <div className="flex items-center justify-between gap-2 p-2.5 bg-white border border-sand-border rounded-[2px]">
+                          <div className="min-w-0">
+                            <span className="text-[10px] uppercase tracking-wider text-espresso/50 block">UPI ID</span>
+                            <span className="text-xs font-mono font-bold text-espresso truncate block">{UPI_ID}</span>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={handleCopyUpi}
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-sand/50 hover:bg-sand text-espresso text-[11px] font-semibold rounded-[2px] flex-shrink-0"
+                          >
+                            {copiedUpi ? <Check className="w-3.5 h-3.5 text-emerald-700" /> : <Copy className="w-3.5 h-3.5" />}
+                            <span>{copiedUpi ? 'Copied' : 'Copy'}</span>
+                          </button>
+                        </div>
+
+                        <a
+                          href={`https://wa.me/${WHATSAPP_PAYMENT_NUMBER}?text=${encodeURIComponent(
+                            `Hello Zewar by Khushboo, I am paying ${formatPaise(total)} via UPI QR (${UPI_ID}) for my order (${formData.fullName || 'Customer'}). Sharing payment proof screenshot:`
+                          )}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-[#25D366] hover:bg-[#1EBE5B] text-white text-xs font-bold uppercase tracking-wider rounded-[2px] transition-colors"
+                        >
+                          <MessageCircle className="w-4 h-4" />
+                          <span>Send Pic on WhatsApp: 7627040071</span>
+                        </a>
+                      </div>
+                    </div>
+
+                    <div className="p-3 bg-amber-50 border border-amber-300 rounded-[2px] text-xs text-amber-900 flex items-start gap-2">
+                      <AlertTriangle className="w-4 h-4 text-amber-600 flex-shrink-0 mt-0.5" />
+                      <span>
+                        <strong>Note:</strong> After paying on this QR code, you must send the screenshot / photo of your payment proof to WhatsApp number <strong>7627040071</strong>. Your order will only get confirmed after payment proof is received.
+                      </span>
+                    </div>
+                  </div>
+                )}
+
                 <label className={`block p-4 border rounded-[3px] cursor-pointer transition-all ${
                   formData.paymentMethod === 'razorpay'
                     ? 'border-champagne bg-sand/20'
@@ -587,10 +740,12 @@ export const Checkout = () => {
                 </label>
               </div>
 
-              <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-[2px] text-xs text-emerald-800 flex items-center gap-2">
-                <ShieldCheck className="w-4 h-4 text-emerald-600 flex-shrink-0" />
-                <span>Test Mode enabled: Click Complete Order to verify checkout with simulated Razorpay transaction.</span>
-              </div>
+              {formData.paymentMethod === 'razorpay' && (
+                <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-[2px] text-xs text-emerald-800 flex items-center gap-2">
+                  <ShieldCheck className="w-4 h-4 text-emerald-600 flex-shrink-0" />
+                  <span>Test Mode enabled: Click Complete Order to verify checkout with simulated Razorpay transaction.</span>
+                </div>
+              )}
 
               <div className="flex gap-3">
                 <button
