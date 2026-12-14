@@ -8,7 +8,7 @@ export const useAuth = () => {
 
   return {
     user: currentAdmin,
-    isAuthenticated: Boolean(currentAdmin?.token),
+    isAuthenticated: Boolean(currentAdmin?.token && !String(currentAdmin.token).startsWith('jwt_session_')),
     role: currentAdmin?.role || null,
     isSuperAdmin: currentAdmin?.role === 'SUPER_ADMIN',
     isAdmin: currentAdmin?.role === 'ADMIN' || currentAdmin?.role === 'SUPER_ADMIN',

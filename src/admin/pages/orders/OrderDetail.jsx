@@ -61,7 +61,10 @@ export const OrderDetail = () => {
       }
       try {
         await fetchOrders(true);
-        const res = await fetch(`/api/orders/list?id=${encodeURIComponent(id)}`);
+        const token = useCmsStore.getState().currentAdmin?.token;
+        const res = await fetch(`/api/orders/list?id=${encodeURIComponent(id)}`, {
+          headers: token ? { Authorization: `Bearer ${token}` } : {},
+        });
         if (res.ok) {
           const data = await res.json();
           if (data.success && data.orders && data.orders.length > 0 && isMounted) {

@@ -1,5 +1,5 @@
 import { v2 as cloudinary } from 'cloudinary';
-import { parseBody, sendJson } from '../../_utils.js';
+import { parseBody, requireAdmin, sendJson } from '../../_utils.js';
 
 function configureCloudinary() {
   cloudinary.config({
@@ -18,6 +18,9 @@ export default async function handler(req, res) {
   if (req.method !== 'POST') {
     return sendJson(res, 405, { success: false, message: 'Method Not Allowed' });
   }
+
+  const admin = requireAdmin(req, res);
+  if (!admin) return;
 
   try {
     configureCloudinary();

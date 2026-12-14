@@ -26,7 +26,7 @@ import { toast } from '../store/toastStore';
 import { Auth } from './Auth';
 
 export const Account = () => {
-  const { user, addresses, logout, updateProfile, addAddress } = useAuthStore();
+  const { user, token, addresses, logout, updateProfile, addAddress } = useAuthStore();
   const wishlistCount = useWishlistStore((state) => state.items.length);
   const [activeTab, setActiveTab] = useState('orders'); // 'orders' | 'addresses' | 'profile' | 'security'
   const [userOrders, setUserOrders] = useState([]);
@@ -35,7 +35,9 @@ export const Account = () => {
     async function fetchUserOrders() {
       if (!user?.email) return;
       try {
-        const res = await fetch(`/api/orders/list?email=${encodeURIComponent(user.email)}`);
+        const res = await fetch(`/api/orders/list?email=${encodeURIComponent(user.email)}`, {
+          headers: token ? { Authorization: `Bearer ${token}` } : {},
+        });
         if (res.ok) {
           const data = await res.json();
           if (data.success && Array.isArray(data.orders)) {

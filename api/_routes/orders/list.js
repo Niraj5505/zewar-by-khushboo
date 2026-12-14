@@ -1,5 +1,5 @@
 import { getDb } from '../../_db.js';
-import { sendJson } from '../../_utils.js';
+import { requireAuth, sendJson } from '../../_utils.js';
 
 export default async function handler(req, res) {
   if (req.method === 'OPTIONS') {
@@ -10,6 +10,9 @@ export default async function handler(req, res) {
     return sendJson(res, 405, { success: false, message: 'Method Not Allowed' });
   }
 
+  const authUser = requireAuth(req, res);
+  if (!authUser) return;
+
   try {
     const url = new URL(req.url, 'http://localhost');
     const email = url.searchParams.get('email');
@@ -18,14 +21,14 @@ export default async function handler(req, res) {
     const limit = parseInt(url.searchParams.get('limit') || '100', 10);
 
     const filter = {};
-    if (orderId) {
-      filter.id = orderId;
-    }
-    if (email) {
-      filter['customer.email'] = email.trim().toLowerCase();
-    }
-    if (status && status !== 'all') {
-      filter.fulfillmentStatus = status;
+    if (authUser.type === 'admin') {
+      if (orderId) filter.id = orderId;
+      if (email) filter['customer.email'] = email.trim().toLowerCase();
+      if (status && status !== 'all') filter.fulfillmentStatus = status;
+    } else {
+      // Patrons can only view their own orders
+      filter['customer.email'] = (authUser.email || '').trim().toLowerCase();
+      if (orderId) filter.id = orderId;
     }
 
     const db = await getDb();

@@ -1,4 +1,5 @@
 import healthHandler from './_routes/health.js';
+import authAdminLoginHandler from './_routes/auth/admin-login.js';
 import authLoginHandler from './_routes/auth/login.js';
 import authRegisterHandler from './_routes/auth/register.js';
 import authUpdateHandler from './_routes/auth/update.js';
@@ -26,6 +27,7 @@ import { sendJson } from './_utils.js';
 
 const routes = {
   'health': healthHandler,
+  'auth/admin-login': authAdminLoginHandler,
   'auth/login': authLoginHandler,
   'auth/register': authRegisterHandler,
   'auth/update': authUpdateHandler,

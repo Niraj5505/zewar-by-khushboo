@@ -1,5 +1,5 @@
 import { getDb } from '../../_db.js';
-import { parseBody, sendJson } from '../../_utils.js';
+import { parseBody, requireAdmin, sendJson } from '../../_utils.js';
 
 export default async function handler(req, res) {
   if (req.method === 'OPTIONS') {
@@ -9,6 +9,9 @@ export default async function handler(req, res) {
   if (req.method !== 'POST' && req.method !== 'PUT' && req.method !== 'DELETE') {
     return sendJson(res, 405, { success: false, message: 'Method Not Allowed' });
   }
+
+  const admin = requireAdmin(req, res);
+  if (!admin) return;
 
   try {
     const db = await getDb();

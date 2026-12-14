@@ -17,20 +17,23 @@ export const Login = () => {
 
   const from = location.state?.from?.pathname || '/admin';
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
     setIsLoading(true);
 
-    setTimeout(() => {
-      const res = login(email, password);
-      setIsLoading(false);
+    try {
+      const res = await login(email, password);
       if (res.success) {
         navigate(from, { replace: true });
       } else {
-        setError(res.error || 'Invalid credentials');
+        setError(res.error || res.message || 'Invalid credentials');
       }
-    }, 300);
+    } catch {
+      setError('Unable to sign in right now. Please try again.');
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (

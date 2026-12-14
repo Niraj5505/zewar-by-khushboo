@@ -1,5 +1,5 @@
 import { getDb } from '../../_db.js';
-import { parseBody, sendJson } from '../../_utils.js';
+import { parseBody, requireAdmin, sendJson } from '../../_utils.js';
 
 export default async function handler(req, res) {
   if (req.method === 'OPTIONS') {
@@ -19,6 +19,8 @@ export default async function handler(req, res) {
     }
 
     if (req.method === 'POST' || req.method === 'PUT') {
+      const admin = requireAdmin(req, res);
+      if (!admin) return;
       const body = await parseBody(req);
       const { sections } = body;
 

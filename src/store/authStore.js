@@ -14,6 +14,7 @@ export const useAuthStore = create(
         tier: "Royal Patron",
         isLoggedIn: false,
       },
+      token: null,
       registeredUsers: initialUsers,
       addresses: [],
       orders: [],
@@ -32,6 +33,7 @@ export const useAuthStore = create(
           if (data.success && data.user) {
             set({
               user: data.user,
+              token: data.token || null,
               ...(data.addresses && { addresses: data.addresses }),
               ...(data.orders && { orders: data.orders }),
             });
@@ -100,6 +102,7 @@ export const useAuthStore = create(
           if (data.success && data.user) {
             set({
               user: data.user,
+              token: data.token || null,
               ...(data.addresses && { addresses: data.addresses }),
             });
             return { success: true, user: data.user };
@@ -160,9 +163,13 @@ export const useAuthStore = create(
         }));
 
         try {
+          const token = get().token;
           await fetch('/api/auth/update', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: {
+              'Content-Type': 'application/json',
+              ...(token ? { Authorization: `Bearer ${token}` } : {}),
+            },
             body: JSON.stringify({
               userId: currentUser?.id,
               email: currentUser?.email,
@@ -177,6 +184,7 @@ export const useAuthStore = create(
 
       logout: () => {
         set({
+          token: null,
           user: {
             id: null,
             name: "",
@@ -195,9 +203,13 @@ export const useAuthStore = create(
 
         const currentUser = get().user;
         try {
+          const token = get().token;
           await fetch('/api/auth/update', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: {
+              'Content-Type': 'application/json',
+              ...(token ? { Authorization: `Bearer ${token}` } : {}),
+            },
             body: JSON.stringify({
               userId: currentUser?.id,
               email: currentUser?.email,

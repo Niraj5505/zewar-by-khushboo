@@ -91,34 +91,30 @@ export const useCmsStore = create(
       setGlobalSearchQuery: (query) => set({ globalSearchQuery: query }),
 
       // Admin Auth Actions
-      loginAdmin: (email, password) => {
-        const found = get().users.find((u) => u.email.toLowerCase() === email.toLowerCase());
-        if (found && found.status === 'active') {
-          const userObj = {
-            id: found.id,
-            name: found.name,
-            email: found.email,
-            role: found.role,
-            token: `jwt_session_${Date.now()}`,
+      loginAdmin: async (email, password) => {
+        try {
+          const res = await fetch('/api/auth/admin-login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email, password }),
+          });
+          const data = await res.json().catch(() => ({}));
+          if (res.ok && data.success && data.user && data.token) {
+            const userObj = {
+              ...data.user,
+              token: data.token,
+            };
+            set({ currentAdmin: userObj });
+            get().addAuditLog('LOGIN', 'AUTH', userObj.id, null, { email: userObj.email });
+            return { success: true, user: userObj };
+          }
+          return {
+            success: false,
+            error: data.message || 'Invalid credentials or inactive account',
           };
-          set({ currentAdmin: userObj });
-          get().addAuditLog('LOGIN', 'AUTH', found.id, null, { email: found.email });
-          return { success: true, user: userObj };
+        } catch {
+          return { success: false, error: 'Unable to reach authentication server.' };
         }
-        // Fallback default admin
-        if (email.includes('@')) {
-          const defaultAdmin = {
-            id: "usr-admin-1",
-            name: email.split('@')[0],
-            email: email,
-            role: "SUPER_ADMIN",
-            token: `jwt_session_${Date.now()}`,
-          };
-          set({ currentAdmin: defaultAdmin });
-          get().addAuditLog('LOGIN', 'AUTH', defaultAdmin.id, null, { email });
-          return { success: true, user: defaultAdmin };
-        }
-        return { success: false, error: 'Invalid credentials or inactive account' };
       },
 
       logoutAdmin: () => {
@@ -169,7 +165,7 @@ export const useCmsStore = create(
         try {
           await fetch('/api/products/save', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: { 'Content-Type': 'application/json', ...(get().currentAdmin?.token ? { Authorization: `Bearer ${get().currentAdmin.token}` } : {}) },
             body: JSON.stringify({ action: 'save', product: newProduct }),
           });
         } catch (err) {
@@ -191,7 +187,7 @@ export const useCmsStore = create(
         try {
           await fetch('/api/products/save', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: { 'Content-Type': 'application/json', ...(get().currentAdmin?.token ? { Authorization: `Bearer ${get().currentAdmin.token}` } : {}) },
             body: JSON.stringify({ action: 'save', product: after }),
           });
         } catch (err) {
@@ -210,6 +206,7 @@ export const useCmsStore = create(
         try {
           await fetch(`/api/products/save?id=${encodeURIComponent(id)}`, {
             method: 'DELETE',
+            headers: get().currentAdmin?.token ? { Authorization: `Bearer ${get().currentAdmin.token}` } : {},
           });
         } catch (err) {
           console.warn('Failed to delete product from MongoDB:', err);
@@ -239,7 +236,7 @@ export const useCmsStore = create(
         try {
           await fetch('/api/products/save', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: { 'Content-Type': 'application/json', ...(get().currentAdmin?.token ? { Authorization: `Bearer ${get().currentAdmin.token}` } : {}) },
             body: JSON.stringify({ action: 'stock_update', id, stock }),
           });
         } catch (err) {
@@ -256,7 +253,7 @@ export const useCmsStore = create(
         try {
           await fetch('/api/categories/save', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: { 'Content-Type': 'application/json', ...(get().currentAdmin?.token ? { Authorization: `Bearer ${get().currentAdmin.token}` } : {}) },
             body: JSON.stringify({ action: 'save', category: newCat }),
           });
         } catch (err) {
@@ -276,7 +273,7 @@ export const useCmsStore = create(
         try {
           await fetch('/api/categories/save', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: { 'Content-Type': 'application/json', ...(get().currentAdmin?.token ? { Authorization: `Bearer ${get().currentAdmin.token}` } : {}) },
             body: JSON.stringify({ action: 'save', category: after }),
           });
         } catch (err) {
@@ -298,6 +295,7 @@ export const useCmsStore = create(
         try {
           await fetch(`/api/categories/save?id=${encodeURIComponent(id)}`, {
             method: 'DELETE',
+            headers: get().currentAdmin?.token ? { Authorization: `Bearer ${get().currentAdmin.token}` } : {},
           });
         } catch (err) {
           console.warn('Failed to delete category from MongoDB:', err);
@@ -311,7 +309,7 @@ export const useCmsStore = create(
         try {
           await fetch('/api/categories/save', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: { 'Content-Type': 'application/json', ...(get().currentAdmin?.token ? { Authorization: `Bearer ${get().currentAdmin.token}` } : {}) },
             body: JSON.stringify({ action: 'reorder', categories: reordered }),
           });
         } catch (err) {
@@ -323,7 +321,10 @@ export const useCmsStore = create(
       fetchOrders: async (silent = false) => {
         if (!silent) set({ isSyncing: true });
         try {
-          const res = await fetch('/api/orders/list');
+          const tok = get().currentAdmin?.token;
+          const res = await fetch('/api/orders/list', {
+            headers: tok ? { Authorization: `Bearer ${tok}` } : {},
+          });
           if (res.ok) {
             const data = await res.json();
             if (data.success && Array.isArray(data.orders)) {
@@ -374,7 +375,10 @@ export const useCmsStore = create(
 
       fetchCoupons: async () => {
         try {
-          const res = await fetch('/api/coupons/list');
+          const tok = get().currentAdmin?.token;
+          const res = await fetch('/api/coupons/list', {
+            headers: tok ? { Authorization: `Bearer ${tok}` } : {},
+          });
           if (res.ok) {
             const data = await res.json();
             if (data.success && Array.isArray(data.coupons)) {
@@ -438,7 +442,10 @@ export const useCmsStore = create(
 
       fetchCustomers: async () => {
         try {
-          const res = await fetch('/api/customers/list');
+          const tok = get().currentAdmin?.token;
+          const res = await fetch('/api/customers/list', {
+            headers: tok ? { Authorization: `Bearer ${tok}` } : {},
+          });
           if (res.ok) {
             const data = await res.json();
             if (data.success && Array.isArray(data.customers)) {
@@ -457,8 +464,8 @@ export const useCmsStore = create(
         try {
           const prevOrders = get().orders;
           const [ordersRes, custRes, prodRes, catRes, revRes, homeRes, storeRes] = await Promise.all([
-            fetch('/api/orders/list').catch(() => null),
-            fetch('/api/customers/list').catch(() => null),
+            fetch('/api/orders/list', { headers: get().currentAdmin?.token ? { Authorization: `Bearer ${get().currentAdmin.token}` } : {} }).catch(() => null),
+            fetch('/api/customers/list', { headers: get().currentAdmin?.token ? { Authorization: `Bearer ${get().currentAdmin.token}` } : {} }).catch(() => null),
             fetch('/api/products/list').catch(() => null),
             fetch('/api/categories/list').catch(() => null),
             fetch('/api/reviews/list?status=all').catch(() => null),
@@ -566,7 +573,7 @@ export const useCmsStore = create(
         try {
           await fetch('/api/orders/update', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: { 'Content-Type': 'application/json', ...(get().currentAdmin?.token ? { Authorization: `Bearer ${get().currentAdmin.token}` } : {}) },
             body: JSON.stringify({ orderId, fulfillmentStatus, paymentStatus }),
           });
         } catch (err) {
@@ -588,7 +595,7 @@ export const useCmsStore = create(
         try {
           await fetch('/api/orders/update', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: { 'Content-Type': 'application/json', ...(get().currentAdmin?.token ? { Authorization: `Bearer ${get().currentAdmin.token}` } : {}) },
             body: JSON.stringify({ orderId, shipment: { ...before?.shipment, ...shipmentData } }),
           });
         } catch (err) {
@@ -606,7 +613,7 @@ export const useCmsStore = create(
         try {
           await fetch('/api/orders/update', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: { 'Content-Type': 'application/json', ...(get().currentAdmin?.token ? { Authorization: `Bearer ${get().currentAdmin.token}` } : {}) },
             body: JSON.stringify({ orderId, internalNotes }),
           });
         } catch (err) {
@@ -634,7 +641,7 @@ export const useCmsStore = create(
         try {
           await fetch('/api/orders/update', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: { 'Content-Type': 'application/json', ...(get().currentAdmin?.token ? { Authorization: `Bearer ${get().currentAdmin.token}` } : {}) },
             body: JSON.stringify({ orderId, fulfillmentStatus: 'cancelled', internalNotes: updatedNotes }),
           });
         } catch (err) {
@@ -699,7 +706,7 @@ export const useCmsStore = create(
         try {
           await fetch('/api/reviews/update', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: { 'Content-Type': 'application/json', ...(get().currentAdmin?.token ? { Authorization: `Bearer ${get().currentAdmin.token}` } : {}) },
             body: JSON.stringify({ id: reviewId, status, reply }),
           });
         } catch (err) {
@@ -717,6 +724,7 @@ export const useCmsStore = create(
         try {
           await fetch(`/api/reviews/update?id=${encodeURIComponent(reviewId)}`, {
             method: 'DELETE',
+            headers: get().currentAdmin?.token ? { Authorization: `Bearer ${get().currentAdmin.token}` } : {},
           });
         } catch (err) {
           console.warn('Failed to delete review from MongoDB:', err);
@@ -763,7 +771,7 @@ export const useCmsStore = create(
         try {
           await fetch('/api/settings/homepage', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: { 'Content-Type': 'application/json', ...(get().currentAdmin?.token ? { Authorization: `Bearer ${get().currentAdmin.token}` } : {}) },
             body: JSON.stringify({ sections }),
           });
         } catch (err) {
@@ -858,7 +866,7 @@ export const useCmsStore = create(
         try {
           await fetch('/api/settings/store', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: { 'Content-Type': 'application/json', ...(get().currentAdmin?.token ? { Authorization: `Bearer ${get().currentAdmin.token}` } : {}) },
             body: JSON.stringify(settings),
           });
         } catch (err) {

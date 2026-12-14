@@ -1,5 +1,5 @@
 import { getDb } from '../../_db.js';
-import { parseBody, sendJson } from '../../_utils.js';
+import { parseBody, sendJson, signToken, verifyPassword } from '../../_utils.js';
 
 export default async function handler(req, res) {
   if (req.method === 'OPTIONS') {
@@ -15,8 +15,11 @@ export default async function handler(req, res) {
     const identifier = (body.identifier || body.emailOrPhone || '').trim().toLowerCase();
     const password = body.password || '';
 
-    if (!identifier) {
-      return sendJson(res, 400, { success: false, message: 'Email or mobile number is required.' });
+    if (!identifier || !password) {
+      return sendJson(res, 400, {
+        success: false,
+        message: 'Email/mobile and password are required.',
+      });
     }
 
     const db = await getDb();
@@ -24,81 +27,17 @@ export default async function handler(req, res) {
 
     // Find by email or normalized phone
     const cleanDigits = identifier.replace(/\D/g, '');
-    let user = await usersCollection.findOne({
+    const user = await usersCollection.findOne({
       $or: [
         { email: identifier },
         ...(cleanDigits ? [{ phone: { $regex: cleanDigits } }] : []),
       ],
     });
 
-    // If user not found, check if it's the official demo patron or social login
-    if (!user) {
-      const isDemo = identifier === 'khushboo@zewar.com' || identifier === 'khushboo.patron@gmail.com';
-      if (isDemo || identifier.includes('@')) {
-        // Auto-seed demo/first-time patron into MongoDB
-        const defaultName = isDemo ? 'Khushboo Shah' : identifier.split('@')[0];
-        const newDoc = {
-          id: `usr-${Date.now()}`,
-          name: defaultName,
-          email: identifier,
-          phone: '+91 9876543210',
-          password: password || 'Password123',
-          role: isDemo ? 'patron-vip' : 'patron',
-          tier: 'Royal Patron',
-          addresses: [
-            {
-              id: `addr-demo-1`,
-              isDefault: true,
-              name: defaultName,
-              street: 'Flat 402, Royal Palms Heights, Linking Road',
-              city: 'Mumbai',
-              state: 'Maharashtra',
-              pincode: '400050',
-              phone: '9876543210',
-            },
-          ],
-          orders: [
-            {
-              id: 'ZWR-2026-8941',
-              date: '2026-03-24',
-              status: 'In Transit',
-              statusStep: 3,
-              estimatedDelivery: 'Tomorrow, by 2:00 PM',
-              courier: 'BlueDart Luxury Express (Air)',
-              trackingNumber: 'BD-LUX-9988210',
-              total: 184500,
-              items: [
-                {
-                  id: 'it-1',
-                  name: 'Royal Mughal Polki Diamond Choker',
-                  category: 'Necklaces',
-                  price: 184500,
-                  quantity: 1,
-                  image: '/images/hero-1.jpg',
-                },
-              ],
-            },
-          ],
-          wishlist: [],
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString(),
-        };
-
-        await usersCollection.insertOne(newDoc);
-        user = newDoc;
-      } else {
-        return sendJson(res, 404, {
-          success: false,
-          message: 'No patron account found with this credential. Please register.',
-        });
-      }
-    }
-
-    // If password provided and user has password, verify it (demo allows bypass)
-    if (user.password && password && user.password !== password) {
+    if (!user || !verifyPassword(password, user.passwordHash || user.password)) {
       return sendJson(res, 401, {
         success: false,
-        message: 'Invalid password. Please verify your credentials.',
+        message: 'Invalid credentials. Please check your email/mobile and password.',
       });
     }
 
@@ -111,8 +50,15 @@ export default async function handler(req, res) {
       isLoggedIn: true,
     };
 
+    const token = signToken({
+      id: sessionUser.id,
+      email: sessionUser.email,
+      type: 'patron',
+    });
+
     return sendJson(res, 200, {
       success: true,
+      token,
       user: sessionUser,
       addresses: user.addresses || [],
       orders: user.orders || [],

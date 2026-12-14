@@ -1,13 +1,16 @@
 import nodemailer from 'nodemailer';
-import { parseBody, sendJson } from '../../_utils.js';
+import { parseBody, requireAdmin, sendJson } from '../../_utils.js';
 
 // Cached transporter instance
 let transporter = null;
 
 function getTransporter() {
   if (!transporter) {
-    const user = process.env.SMTP_USER || 'zewarbykhushboo30@gmail.com';
-    const pass = process.env.SMTP_PASS || 'dgkexehgzslhicke';
+    const user = process.env.SMTP_USER;
+    const pass = process.env.SMTP_PASS;
+    if (!user || !pass) {
+      throw new Error('SMTP credentials are not configured.');
+    }
 
     transporter = nodemailer.createTransport({
       service: process.env.SMTP_SERVICE || 'gmail',
@@ -24,6 +27,9 @@ export default async function handler(req, res) {
   if (req.method === 'OPTIONS') {
     return sendJson(res, 200, { ok: true });
   }
+
+  const admin = requireAdmin(req, res);
+  if (!admin) return;
 
   if (req.method !== 'POST') {
     return sendJson(res, 405, { success: false, message: 'Method Not Allowed' });

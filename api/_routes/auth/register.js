@@ -1,5 +1,5 @@
 import { getDb } from '../../_db.js';
-import { parseBody, sendJson } from '../../_utils.js';
+import { hashPassword, parseBody, sendJson, signToken } from '../../_utils.js';
 
 export default async function handler(req, res) {
   if (req.method === 'OPTIONS') {
@@ -58,7 +58,7 @@ export default async function handler(req, res) {
       name: name.trim(),
       email: cleanEmail,
       phone: cleanPhone,
-      password: password,
+      passwordHash: hashPassword(password),
       role: 'patron',
       tier: 'Royal Patron',
       addresses: [defaultAddress],
@@ -79,8 +79,11 @@ export default async function handler(req, res) {
       isLoggedIn: true,
     };
 
+    const token = signToken({ id: userId, email: cleanEmail, type: 'patron' });
+
     return sendJson(res, 201, {
       success: true,
+      token,
       user: sessionUser,
       addresses: newUserDoc.addresses,
       message: 'Account successfully registered in Zewar Sanctuary database.',
