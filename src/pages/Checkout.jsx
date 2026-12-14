@@ -627,11 +627,11 @@ export const Checkout = () => {
                 {formData.paymentMethod === 'upi_qr' && (
                   <div className="p-4 sm:p-5 bg-[#FAF7F0] border border-champagne/60 rounded-[4px] space-y-4">
                     <div className="flex flex-col sm:flex-row items-center gap-5">
-                      <div className="w-52 sm:w-56 flex-shrink-0 bg-white border border-sand-border rounded-[4px] p-2 shadow-sm">
+                      <div className="w-44 sm:w-48 flex-shrink-0 bg-white border border-sand-border rounded-[4px] p-1.5 shadow-sm">
                         <img
-                          src="/images/upi-qr.jpg"
+                          src="/images/upi-qr.jpg?v=2"
                           alt="PhonePe UPI QR Code - Khushabu Chouhan (7627040071@ybl)"
-                          className="w-full h-auto object-contain rounded-[2px]"
+                          className="w-full h-auto aspect-square object-contain rounded-[2px]"
                         />
                       </div>
 
