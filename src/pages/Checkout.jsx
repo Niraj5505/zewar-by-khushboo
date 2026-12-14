@@ -7,7 +7,6 @@ import {
   ArrowRight,
   ArrowLeft,
   Lock,
-  CreditCard,
   ShoppingBag,
   Sparkles,
   MapPin,
@@ -523,7 +522,7 @@ export const Checkout = () => {
                 <div className="flex items-center gap-2">
                   <Truck className="w-4 h-4 text-champagne" />
                   <h2 className="font-serif text-lg font-bold text-espresso">
-                    Shipping & Delivery Method
+                    Review Delivery Details
                   </h2>
                 </div>
                 <button
@@ -533,23 +532,6 @@ export const Checkout = () => {
                 >
                   Edit Address
                 </button>
-              </div>
-
-              {/* Delivery options */}
-              <div className="space-y-3">
-                <div className="p-4 border-2 border-champagne bg-sand/20 rounded-[3px] flex items-center justify-between">
-                  <div>
-                    <span className="text-xs font-bold text-espresso block">
-                      Pan-India Express Courier
-                    </span>
-                    <span className="text-[11px] text-espresso/70">
-                      Delivered via BlueDart / Delhivery in 4-6 business days with tracking
-                    </span>
-                  </div>
-                  <span className="text-xs font-bold text-emerald-700">
-                    {shipping === 0 ? 'FREE' : formatPaise(shipping)}
-                  </span>
-                </div>
               </div>
 
               {/* Review Delivery address */}
@@ -685,67 +667,7 @@ export const Checkout = () => {
                     </div>
                   </div>
                 )}
-
-                <label className={`block p-4 border rounded-[3px] cursor-pointer transition-all ${
-                  formData.paymentMethod === 'razorpay'
-                    ? 'border-champagne bg-sand/20'
-                    : 'border-sand-border bg-brandWhite'
-                }`}>
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-3">
-                      <input
-                        type="radio"
-                        name="paymentMethod"
-                        value="razorpay"
-                        checked={formData.paymentMethod === 'razorpay'}
-                        onChange={handleInputChange}
-                        className="accent-champagne"
-                      />
-                      <div>
-                        <span className="text-xs font-bold text-espresso block">
-                          Razorpay (Cards / UPI / NetBanking / Wallets)
-                        </span>
-                        <span className="text-[11px] text-espresso/60">
-                          Instant encrypted checkout with 128-bit bank-grade SSL security
-                        </span>
-                      </div>
-                    </div>
-                    <CreditCard className="w-5 h-5 text-champagne" />
-                  </div>
-                </label>
-
-                <label className={`block p-4 border rounded-[3px] cursor-pointer transition-all ${
-                  formData.paymentMethod === 'cod'
-                    ? 'border-champagne bg-sand/20'
-                    : 'border-sand-border bg-brandWhite'
-                }`}>
-                  <div className="flex items-center gap-3">
-                    <input
-                      type="radio"
-                      name="paymentMethod"
-                      value="cod"
-                      checked={formData.paymentMethod === 'cod'}
-                      onChange={handleInputChange}
-                      className="accent-champagne"
-                    />
-                    <div>
-                      <span className="text-xs font-bold text-espresso block">
-                        Cash on Delivery (Verified OTP upon delivery)
-                      </span>
-                      <span className="text-[11px] text-espresso/60">
-                        Pay in cash or UPI at the doorstep upon receiving your parcel
-                      </span>
-                    </div>
-                  </div>
-                </label>
               </div>
-
-              {formData.paymentMethod === 'razorpay' && (
-                <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-[2px] text-xs text-emerald-800 flex items-center gap-2">
-                  <ShieldCheck className="w-4 h-4 text-emerald-600 flex-shrink-0" />
-                  <span>Test Mode enabled: Click Complete Order to verify checkout with simulated Razorpay transaction.</span>
-                </div>
-              )}
 
               <div className="flex gap-3">
                 <button
