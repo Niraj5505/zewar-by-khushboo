@@ -67,7 +67,7 @@ export const BackInStockModal = ({ isOpen, onClose, product }) => {
               type="tel"
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
-              placeholder="+91 98765 43210"
+              placeholder="+91 88243 00243"
               className="w-full text-xs px-3.5 py-2.5 bg-brandWhite text-espresso border border-espresso/20 rounded-[2px] focus:outline-none focus:border-champagne"
             />
           </div>

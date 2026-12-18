@@ -44,7 +44,7 @@ export const FloatingSupport = () => {
           <div className="space-y-2 text-xs">
             {/* WhatsApp */}
             <a
-              href="https://wa.me/919876543210"
+              href="https://wa.me/918824300243"
               target="_blank"
               rel="noreferrer"
               className="flex items-center gap-3 p-2.5 rounded-[2px] bg-brandWhite border border-espresso/10 hover:border-champagne hover:bg-sand/20 transition-all text-espresso"

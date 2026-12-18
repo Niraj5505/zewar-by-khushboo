@@ -96,7 +96,7 @@ export const Contact = () => {
               <div>
                 <h3 className="text-xs uppercase tracking-wider font-bold text-espresso">WhatsApp Concierge</h3>
                 <a
-                  href={`https://wa.me/919876543210`}
+                  href={`https://wa.me/918824300243`}
                   target="_blank"
                   rel="noreferrer"
                   className="text-xs text-champagne-dark hover:underline font-medium"
@@ -196,7 +196,7 @@ export const Contact = () => {
                     type="tel"
                     value={formData.phone}
                     onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                    placeholder="+91 98765 43210"
+                    placeholder="+91 88243 00243"
                     className="w-full text-xs px-3.5 py-2.5 bg-ivory border border-sand-border rounded-[2px] focus:outline-none focus:border-champagne"
                   />
                 </div>

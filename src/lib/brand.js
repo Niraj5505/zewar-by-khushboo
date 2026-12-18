@@ -7,7 +7,7 @@ export const BRAND = {
   storySubtitle: "Zewar by Khushboo brings you handcrafted designs that blend tradition with modern elegance.",
   instagramUrl: "https://www.instagram.com/zewar_by_khushboo/",
   instagramHandle: "@zewar_by_khushboo",
-  whatsappNumber: "+91 98765 43210",
+  whatsappNumber: "+91 88243 00243",
   contactEmail: "care@zewarbykhushboo.com",
   freeShippingThresholdPaise: 99900, // ₹999 in paise
   flatShippingFeePaise: 9900, // ₹99 in paise

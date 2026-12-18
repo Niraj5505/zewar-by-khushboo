@@ -149,7 +149,7 @@ export const Footer = () => {
                 <InstagramIcon className="w-4 h-4" />
               </a>
               <a
-                href={`https://wa.me/919876543210`}
+                href={`https://wa.me/918824300243`}
                 target="_blank"
                 rel="noreferrer"
                 className="w-8 h-8 rounded-full bg-brandWhite border border-sand-border flex items-center justify-center text-espresso/70 hover:text-champagne-dark hover:border-champagne transition-all"

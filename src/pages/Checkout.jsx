@@ -67,7 +67,7 @@ export const Checkout = () => {
   const [copiedUpi, setCopiedUpi] = useState(false);
 
   const UPI_ID = '7627040071@ybl';
-  const WHATSAPP_PAYMENT_NUMBER = '917627040071';
+  const WHATSAPP_PAYMENT_NUMBER = '918824300243';
 
   const handleCopyUpi = () => {
     navigator.clipboard?.writeText(UPI_ID);
@@ -244,7 +244,7 @@ export const Checkout = () => {
                 <p className="font-bold">Important Note: Send Payment Proof to Confirm Order</p>
                 <p className="text-amber-800 leading-relaxed">
                   Please send a screenshot / photo of your <strong>{formatPaise(total)}</strong> payment to WhatsApp{' '}
-                  <strong>7627040071</strong>. Your order will only get confirmed after we receive your payment proof.
+                  <strong>8824300243</strong>. Your order will only get confirmed after we receive your payment proof.
                 </p>
               </div>
             </div>
@@ -256,7 +256,7 @@ export const Checkout = () => {
                 className="flex-1 inline-flex items-center justify-center gap-2 px-5 py-3 bg-[#25D366] hover:bg-[#1EBE5B] text-white text-xs uppercase tracking-wider font-bold rounded-[2px] transition-colors"
               >
                 <MessageCircle className="w-4 h-4" />
-                <span>Send Payment Proof on WhatsApp (7627040071)</span>
+                <span>Send Payment Proof on WhatsApp (8824300243)</span>
               </a>
             </div>
           </div>
@@ -408,7 +408,7 @@ export const Checkout = () => {
                     name="phone"
                     value={formData.phone}
                     onChange={handleInputChange}
-                    placeholder="9876543210"
+                    placeholder="8824300243"
                     maxLength={10}
                     className="w-full text-xs px-3.5 py-2.5 bg-ivory border border-sand-border rounded-[2px] focus:outline-none focus:border-champagne"
                   />
@@ -654,7 +654,7 @@ export const Checkout = () => {
                           className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-[#25D366] hover:bg-[#1EBE5B] text-white text-xs font-bold uppercase tracking-wider rounded-[2px] transition-colors"
                         >
                           <MessageCircle className="w-4 h-4" />
-                          <span>Send Pic on WhatsApp: 7627040071</span>
+                          <span>Send Pic on WhatsApp: 8824300243</span>
                         </a>
                       </div>
                     </div>
@@ -662,7 +662,7 @@ export const Checkout = () => {
                     <div className="p-3 bg-amber-50 border border-amber-300 rounded-[2px] text-xs text-amber-900 flex items-start gap-2">
                       <AlertTriangle className="w-4 h-4 text-amber-600 flex-shrink-0 mt-0.5" />
                       <span>
-                        <strong>Note:</strong> After paying on this QR code, you must send the screenshot / photo of your payment proof to WhatsApp number <strong>7627040071</strong>. Your order will only get confirmed after payment proof is received.
+                        <strong>Note:</strong> After paying on this QR code, you must send the screenshot / photo of your payment proof to WhatsApp number <strong>8824300243</strong>. Your order will only get confirmed after payment proof is received.
                       </span>
                     </div>
                   </div>

@@ -449,7 +449,7 @@ export const Auth = ({ initialMode = 'login' }) => {
                       type="tel"
                       value={regPhone}
                       onChange={(e) => setRegPhone(e.target.value)}
-                      placeholder="+91 98765 43210"
+                      placeholder="+91 88243 00243"
                       className="w-full text-xs pl-10 pr-3.5 py-2.5 bg-ivory/30 text-espresso border border-sand-border rounded-[3px] outline-none focus:border-champagne focus:ring-2 focus:ring-champagne/20 transition-all font-sans"
                     />
                   </div>
