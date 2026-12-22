@@ -167,6 +167,13 @@ export const useCmsStore = create(
             },
             body: JSON.stringify({ action: 'save', product: tempProduct }),
           });
+          if (res.status === 401) {
+            set({ currentAdmin: null });
+            return {
+              success: false,
+              error: 'Session expired. Please sign out and sign in again at /admin/login.',
+            };
+          }
           const data = await res.json().catch(() => ({}));
           if (!res.ok || !data.success) {
             return {
@@ -209,6 +216,13 @@ export const useCmsStore = create(
             },
             body: JSON.stringify({ action: 'save', product: merged }),
           });
+          if (res.status === 401) {
+            set({ currentAdmin: null });
+            return {
+              success: false,
+              error: 'Session expired. Please sign out and sign in again at /admin/login.',
+            };
+          }
           const data = await res.json().catch(() => ({}));
           if (!res.ok || !data.success) {
             return {
@@ -354,12 +368,17 @@ export const useCmsStore = create(
 
       // ORDER MUTATIONS & LIVE SYNC
       fetchOrders: async (silent = false) => {
+        const tok = get().currentAdmin?.token;
+        if (!tok) return get().orders;
         if (!silent) set({ isSyncing: true });
         try {
-          const tok = get().currentAdmin?.token;
           const res = await fetch('/api/orders/list', {
-            headers: tok ? { Authorization: `Bearer ${tok}` } : {},
+            headers: { Authorization: `Bearer ${tok}` },
           });
+          if (res.status === 401) {
+            set({ currentAdmin: null, isSyncing: false });
+            return get().orders;
+          }
           if (res.ok) {
             const data = await res.json();
             if (data.success && Array.isArray(data.orders)) {
@@ -476,11 +495,16 @@ export const useCmsStore = create(
       },
 
       fetchCustomers: async () => {
+        const tok = get().currentAdmin?.token;
+        if (!tok) return get().customers;
         try {
-          const tok = get().currentAdmin?.token;
           const res = await fetch('/api/customers/list', {
-            headers: tok ? { Authorization: `Bearer ${tok}` } : {},
+            headers: { Authorization: `Bearer ${tok}` },
           });
+          if (res.status === 401) {
+            set({ currentAdmin: null });
+            return get().customers;
+          }
           if (res.ok) {
             const data = await res.json();
             if (data.success && Array.isArray(data.customers)) {
@@ -495,18 +519,24 @@ export const useCmsStore = create(
       },
 
       fetchLiveAdminData: async (silent = false) => {
+        const tok = get().currentAdmin?.token;
         if (!silent) set({ isSyncing: true });
         try {
           const prevOrders = get().orders;
           const [ordersRes, custRes, prodRes, catRes, revRes, homeRes, storeRes] = await Promise.all([
-            fetch('/api/orders/list', { headers: get().currentAdmin?.token ? { Authorization: `Bearer ${get().currentAdmin.token}` } : {} }).catch(() => null),
-            fetch('/api/customers/list', { headers: get().currentAdmin?.token ? { Authorization: `Bearer ${get().currentAdmin.token}` } : {} }).catch(() => null),
+            tok ? fetch('/api/orders/list', { headers: { Authorization: `Bearer ${tok}` } }).catch(() => null) : Promise.resolve(null),
+            tok ? fetch('/api/customers/list', { headers: { Authorization: `Bearer ${tok}` } }).catch(() => null) : Promise.resolve(null),
             fetch('/api/products/list').catch(() => null),
             fetch('/api/categories/list').catch(() => null),
             fetch('/api/reviews/list?status=all').catch(() => null),
             fetch('/api/settings/homepage').catch(() => null),
             fetch('/api/settings/store').catch(() => null),
           ]);
+
+          if (ordersRes?.status === 401 || custRes?.status === 401) {
+            set({ currentAdmin: null, isSyncing: false });
+            return;
+          }
 
           let latestNewOrder = null;
 
