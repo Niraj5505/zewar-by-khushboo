@@ -109,6 +109,7 @@ export default async function handler(req, res) {
     };
 
     delete documentToSave._id; // avoid immutable _id overwrite
+    delete documentToSave.createdAt; // avoid MongoDB path conflict with $setOnInsert
 
     await productsCol.updateOne(
       { id: productId },
@@ -119,7 +120,7 @@ export default async function handler(req, res) {
     return sendJson(res, 200, {
       success: true,
       message: 'Product saved successfully to MongoDB.',
-      product: documentToSave,
+      product: { ...documentToSave, createdAt: existingDoc?.createdAt || now },
     });
   } catch (error) {
     console.error('Save Product API Error:', error);
