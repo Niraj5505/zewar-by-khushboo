@@ -1,5 +1,28 @@
 import React, { useState, useRef } from 'react';
 import { UploadCloud, X, Star, ArrowLeft, ArrowRight, Image as ImageIcon, Link as LinkIcon, Plus } from 'lucide-react';
+import { useCmsStore } from '../lib/cmsStore';
+
+function compressImageToDataUrl(file, maxWidth = 1200, quality = 0.82) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const scale = img.width > maxWidth ? maxWidth / img.width : 1;
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        resolve(canvas.toDataURL('image/jpeg', quality));
+      };
+      img.onerror = () => resolve(reader.result);
+      img.src = reader.result;
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
 
 export const ImageUploader = ({
   images = [],
@@ -10,6 +33,7 @@ export const ImageUploader = ({
   const [urlInput, setUrlInput] = useState('');
   const [showUrlBox, setShowUrlBox] = useState(false);
   const [error, setError] = useState('');
+  const [isUploading, setIsUploading] = useState(false);
   const fileInputRef = useRef(null);
 
   // Normalize images to array of objects: { url, alt } or strings
@@ -17,33 +41,62 @@ export const ImageUploader = ({
     typeof img === 'string' ? { url: img, alt: '' } : img
   );
 
-  const handleFiles = (files) => {
+  const handleFiles = async (files) => {
     setError('');
+    setIsUploading(true);
     const newItems = [];
     const validTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/avif'];
+    const token = useCmsStore.getState().currentAdmin?.token;
 
-    for (let i = 0; i < files.length; i++) {
-      const file = files[i];
-      if (!validTypes.includes(file.type)) {
-        setError(`"${file.name}" is not a supported format (JPG, PNG, WEBP, AVIF only).`);
-        continue;
+    try {
+      for (let i = 0; i < files.length; i++) {
+        const file = files[i];
+        if (!validTypes.includes(file.type)) {
+          setError(`"${file.name}" is not a supported format (JPG, PNG, WEBP, AVIF only).`);
+          continue;
+        }
+        if (file.size > maxSizeMb * 1024 * 1024) {
+          setError(`"${file.name}" exceeds the ${maxSizeMb}MB maximum file size limit.`);
+          continue;
+        }
+
+        const dataUrl = await compressImageToDataUrl(file);
+        let finalUrl = dataUrl;
+
+        // Try uploading to Cloudinary via server endpoint; fall back to compact data URL
+        try {
+          const uploadRes = await fetch('/api/upload/image', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              ...(token ? { Authorization: `Bearer ${token}` } : {}),
+            },
+            body: JSON.stringify({ image: dataUrl, folder: 'zewar-jewellery' }),
+          });
+          if (uploadRes.ok) {
+            const uploadData = await uploadRes.json().catch(() => ({}));
+            if (uploadData?.success && uploadData.url) {
+              finalUrl = uploadData.url;
+            }
+          }
+        } catch {
+          // Keep compact compressed data URL so image persists in MongoDB & renders everywhere
+        }
+
+        newItems.push({
+          url: finalUrl,
+          alt: file.name.replace(/\.[^/.]+$/, '').replace(/[-_]/g, ' '),
+        });
       }
-      if (file.size > maxSizeMb * 1024 * 1024) {
-        setError(`"${file.name}" exceeds the ${maxSizeMb}MB maximum file size limit.`);
-        continue;
+
+      if (newItems.length > 0) {
+        const combined = [...normalizedImages, ...newItems].slice(0, maxFiles);
+        onChange(combined);
       }
-
-      // Create object URL for instant preview
-      const objectUrl = URL.createObjectURL(file);
-      newItems.push({
-        url: objectUrl,
-        alt: file.name.replace(/\.[^/.]+$/, "").replace(/[-_]/g, ' '),
-      });
-    }
-
-    if (newItems.length > 0) {
-      const combined = [...normalizedImages, ...newItems].slice(0, maxFiles);
-      onChange(combined);
+    } catch {
+      setError('Failed to process selected image(s). Please try again.');
+    } finally {
+      setIsUploading(false);
     }
   };
 

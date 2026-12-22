@@ -13,12 +13,37 @@ import {
   Plus,
   Trash2,
   CheckCircle,
+  Lock,
 } from 'lucide-react';
 import { FormField } from '../../components/FormField';
 import { ImageUploader } from '../../components/ImageUploader';
 import { RichTextEditor } from '../../components/RichTextEditor';
 import { useCmsStore } from '../../lib/cmsStore';
 import { BRAND } from '../../../lib/brand';
+
+const SKU_PREFIX_MAP = {
+  necklaces: 'NCK',
+  earrings: 'ER',
+  'hair-ornaments': 'HO',
+  bracelets: 'BR',
+  nath: 'NT',
+  'maang-tikka': 'MT',
+};
+
+const generateAutoSku = (category, existingProducts = []) => {
+  const catKey = (category || '').toLowerCase();
+  const prefix = SKU_PREFIX_MAP[catKey] || (catKey.replace(/[^a-z0-9]/g, '').slice(0, 3).toUpperCase() || 'PRD');
+  const regex = new RegExp(`^ZBK-${prefix}-(\\d+)$`, 'i');
+  let maxNum = 0;
+  for (const p of existingProducts) {
+    const m = String(p?.sku || '').match(regex);
+    if (m) {
+      const n = parseInt(m[1], 10);
+      if (n > maxNum) maxNum = n;
+    }
+  }
+  return `ZBK-${prefix}-${String(maxNum + 1).padStart(3, '0')}`;
+};
 
 export const ProductEditor = () => {
   const { id } = useParams();
@@ -34,6 +59,8 @@ export const ProductEditor = () => {
 
   const [activeTab, setActiveTab] = useState('basic');
   const [isSaved, setIsSaved] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const [saveError, setSaveError] = useState('');
 
   // Form State
   const [formData, setFormData] = useState({
@@ -139,6 +166,14 @@ export const ProductEditor = () => {
     }
   }, [existingProduct]);
 
+  // Auto-generate locked SKU preview for new products
+  useEffect(() => {
+    if (!isEditing) {
+      const nextSku = generateAutoSku(formData.category, products);
+      setFormData((prev) => (prev.sku === nextSku ? prev : { ...prev, sku: nextSku }));
+    }
+  }, [isEditing, formData.category, products]);
+
   // Auto-generate slug from name if not manually modified
   const handleNameChange = (newName) => {
     setFormData((prev) => ({
@@ -200,11 +235,13 @@ export const ProductEditor = () => {
     }));
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    setSaveError('');
 
     if (!formData.name.trim()) {
-      alert('Product name is required');
+      setSaveError('Product name is required.');
+      setActiveTab('basic');
       return;
     }
 
@@ -213,9 +250,10 @@ export const ProductEditor = () => {
     const costPricePaise = Math.round(Number(formData.costPriceRupees) * 100);
 
     const payload = {
-      name: formData.name,
-      slug: formData.slug || formData.name.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
-      sku: formData.sku || `ZBK-PROD-${Date.now().toString().slice(-4)}`,
+      name: formData.name.trim(),
+      slug: formData.slug || formData.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, ''),
+      // Server always enforces immutable SKU (auto-generates on create, locks existing on update)
+      sku: formData.sku,
       category: formData.category,
       categoryName: categories.find((c) => c.id === formData.category)?.name || formData.category,
       shortDescription: formData.shortDescription,
@@ -254,16 +292,24 @@ export const ProductEditor = () => {
       newArrival: formData.newArrival,
     };
 
-    if (isEditing) {
-      updateProduct(id, payload);
-    } else {
-      addProduct(payload);
-    }
+    setIsSaving(true);
+    try {
+      const result = isEditing
+        ? await updateProduct(id, payload)
+        : await addProduct(payload);
 
-    setIsSaved(true);
-    setTimeout(() => {
-      navigate('/admin/products');
-    }, 400);
+      if (!result?.success) {
+        setSaveError(result?.error || 'Failed to save product. Please make sure you are signed in to Admin.');
+        return;
+      }
+
+      setIsSaved(true);
+      setTimeout(() => {
+        navigate('/admin/products');
+      }, 400);
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   const tabs = [
@@ -308,13 +354,20 @@ export const ProductEditor = () => {
           <button
             type="button"
             onClick={handleSubmit}
-            className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-5 py-2 bg-champagne hover:bg-champagne-hover text-espresso font-semibold text-xs uppercase tracking-wider rounded-[2px] transition-colors shadow-sm"
+            disabled={isSaving}
+            className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-5 py-2 bg-champagne hover:bg-champagne-hover text-espresso font-semibold text-xs uppercase tracking-wider rounded-[2px] transition-colors shadow-sm disabled:opacity-60"
           >
             {isSaved ? <CheckCircle className="w-4 h-4 text-espresso" /> : <Save className="w-4 h-4" />}
-            <span>{isSaved ? 'Saved!' : 'Save Product'}</span>
+            <span>{isSaving ? 'Saving...' : isSaved ? 'Saved!' : 'Save Product'}</span>
           </button>
         </div>
       </div>
+
+      {saveError && (
+        <div className="p-3.5 bg-rose-50 border border-rose-200 text-rose-800 text-xs rounded-[3px] font-medium">
+          ⚠ {saveError}
+        </div>
+      )}
 
       {/* Tabs Bar */}
       <div className="flex border-b border-sand-border overflow-x-auto scrollbar-none gap-2 bg-white px-2 py-1.5 rounded-[4px] shadow-xs flex-nowrap">
@@ -369,15 +422,18 @@ export const ProductEditor = () => {
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <FormField label="SKU Identifier" required helperText="Unique stock keeping unit code">
-                <input
-                  type="text"
-                  required
-                  value={formData.sku}
-                  onChange={(e) => setFormData({ ...formData, sku: e.target.value })}
-                  placeholder="ZBK-NCK-001"
-                  className="w-full px-3 py-2 text-xs border border-sand-border rounded-[2px] font-mono focus:ring-2 focus:ring-champagne outline-none"
-                />
+              <FormField label="SKU Identifier" helperText="Auto-generated & locked — cannot be changed">
+                <div className="relative">
+                  <input
+                    type="text"
+                    readOnly
+                    disabled
+                    value={formData.sku}
+                    placeholder="Auto-generated"
+                    className="w-full pl-3 pr-8 py-2 text-xs border border-sand-border rounded-[2px] font-mono bg-sand/30 text-espresso/75 cursor-not-allowed outline-none"
+                  />
+                  <Lock className="w-3.5 h-3.5 text-espresso/45 absolute right-2.5 top-1/2 -translate-y-1/2" />
+                </div>
               </FormField>
 
               <FormField label="Category" required helperText="Primary collection category">
@@ -600,13 +656,14 @@ export const ProductEditor = () => {
                       />
                     </div>
                     <div className="sm:col-span-3">
-                      <label className="text-[10px] text-espresso/50 font-semibold uppercase sm:hidden block mb-0.5">SKU</label>
+                      <label className="text-[10px] text-espresso/50 font-semibold uppercase sm:hidden block mb-0.5">SKU (Locked)</label>
                       <input
                         type="text"
+                        readOnly
+                        disabled
                         value={v.sku}
-                        onChange={(e) => handleVariantChange(idx, 'sku', e.target.value)}
-                        placeholder="Variant SKU"
-                        className="w-full px-2.5 py-1.5 bg-white border border-sand-border rounded-[2px] text-xs font-mono outline-none"
+                        placeholder="Auto SKU"
+                        className="w-full px-2.5 py-1.5 bg-sand/30 border border-sand-border rounded-[2px] text-xs font-mono text-espresso/70 cursor-not-allowed outline-none"
                       />
                     </div>
                     <div className="flex gap-2 sm:contents">

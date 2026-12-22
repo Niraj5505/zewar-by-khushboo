@@ -151,49 +151,84 @@ export const useCmsStore = create(
 
       // PRODUCT MUTATIONS
       addProduct: async (productData) => {
-        const newProduct = {
+        const tempProduct = {
           ...productData,
           id: productData.id || `prod-${Date.now()}`,
           updatedAt: new Date().toISOString(),
           variants: productData.variants || [],
         };
-        set((state) => ({
-          products: [newProduct, ...state.products.filter((p) => p.id !== newProduct.id)],
-        }));
-        get().addAuditLog('CREATE', 'PRODUCT', newProduct.id, null, newProduct);
-        broadcastSync('CATALOG_UPDATED');
+        const tok = get().currentAdmin?.token;
         try {
-          await fetch('/api/products/save', {
+          const res = await fetch('/api/products/save', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json', ...(get().currentAdmin?.token ? { Authorization: `Bearer ${get().currentAdmin.token}` } : {}) },
-            body: JSON.stringify({ action: 'save', product: newProduct }),
+            headers: {
+              'Content-Type': 'application/json',
+              ...(tok ? { Authorization: `Bearer ${tok}` } : {}),
+            },
+            body: JSON.stringify({ action: 'save', product: tempProduct }),
           });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok || !data.success) {
+            return {
+              success: false,
+              error: data.message || `Failed to save product (HTTP ${res.status}).`,
+            };
+          }
+          const savedProduct = data.product || tempProduct;
+          set((state) => ({
+            products: [savedProduct, ...state.products.filter((p) => p.id !== savedProduct.id)],
+          }));
+          get().addAuditLog('CREATE', 'PRODUCT', savedProduct.id, null, savedProduct);
+          broadcastSync('CATALOG_UPDATED');
+          return { success: true, product: savedProduct };
         } catch (err) {
-          console.warn('Failed to save product in MongoDB:', err);
+          return {
+            success: false,
+            error: err?.message || 'Network error while saving product.',
+          };
         }
-        return newProduct;
       },
 
       updateProduct: async (id, updates) => {
         const before = get().products.find((p) => p.id === id);
-        set((state) => ({
-          products: state.products.map((p) =>
-            p.id === id ? { ...p, ...updates, updatedAt: new Date().toISOString() } : p
-          ),
-        }));
-        const after = get().products.find((p) => p.id === id);
-        get().addAuditLog('UPDATE', 'PRODUCT', id, before, after);
-        broadcastSync('CATALOG_UPDATED');
+        const merged = {
+          ...before,
+          ...updates,
+          id,
+          // Keep existing SKU immutable on client side as well
+          sku: before?.sku || updates?.sku,
+          updatedAt: new Date().toISOString(),
+        };
+        const tok = get().currentAdmin?.token;
         try {
-          await fetch('/api/products/save', {
+          const res = await fetch('/api/products/save', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json', ...(get().currentAdmin?.token ? { Authorization: `Bearer ${get().currentAdmin.token}` } : {}) },
-            body: JSON.stringify({ action: 'save', product: after }),
+            headers: {
+              'Content-Type': 'application/json',
+              ...(tok ? { Authorization: `Bearer ${tok}` } : {}),
+            },
+            body: JSON.stringify({ action: 'save', product: merged }),
           });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok || !data.success) {
+            return {
+              success: false,
+              error: data.message || `Failed to update product (HTTP ${res.status}).`,
+            };
+          }
+          const savedProduct = data.product || merged;
+          set((state) => ({
+            products: state.products.map((p) => (p.id === id ? savedProduct : p)),
+          }));
+          get().addAuditLog('UPDATE', 'PRODUCT', id, before, savedProduct);
+          broadcastSync('CATALOG_UPDATED');
+          return { success: true, product: savedProduct };
         } catch (err) {
-          console.warn('Failed to update product in MongoDB:', err);
+          return {
+            success: false,
+            error: err?.message || 'Network error while updating product.',
+          };
         }
-        return after;
       },
 
       deleteProduct: async (id) => {

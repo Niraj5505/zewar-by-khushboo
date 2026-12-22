@@ -61,22 +61,58 @@ export default async function handler(req, res) {
     const DEFAULT_ZEWAR_PROMISE =
       'Not just jewellery, but a little piece of royal heritage from Zewar by Khushboo.';
 
+    // Helper: generate category-prefixed unique sequential SKU
+    const SKU_PREFIX_MAP = {
+      necklaces: 'NCK',
+      earrings: 'ER',
+      'hair-ornaments': 'HO',
+      bracelets: 'BR',
+      nath: 'NT',
+      'maang-tikka': 'MT',
+    };
+
+    const existingDoc = await productsCol.findOne({ id: productId });
+    let finalSku = existingDoc?.sku;
+
+    if (!finalSku) {
+      const catKey = (prodDoc.category || '').toLowerCase();
+      const prefix = SKU_PREFIX_MAP[catKey] || (catKey.replace(/[^a-z0-9]/g, '').slice(0, 3).toUpperCase() || 'PRD');
+      const regex = new RegExp(`^ZBK-${prefix}-(\\d+)$`, 'i');
+      const samePrefixDocs = await productsCol
+        .find({ sku: { $regex: regex } })
+        .project({ sku: 1 })
+        .toArray();
+
+      let maxNum = 0;
+      for (const d of samePrefixDocs) {
+        const m = String(d.sku || '').match(regex);
+        if (m) {
+          const n = parseInt(m[1], 10);
+          if (n > maxNum) maxNum = n;
+        }
+      }
+      finalSku = `ZBK-${prefix}-${String(maxNum + 1).padStart(3, '0')}`;
+    }
+
+    const now = new Date().toISOString();
     const documentToSave = {
       ...prodDoc,
       id: productId,
       slug,
+      sku: finalSku, // Always auto-generated on create, locked/immutable on update
       promise: (prodDoc.promise && String(prodDoc.promise).trim()) || DEFAULT_ZEWAR_PROMISE,
+      status: prodDoc.status || 'published',
       stock: Number(prodDoc.stock !== undefined ? prodDoc.stock : 10),
       pricePaise: Number(prodDoc.pricePaise || 0),
       compareAtPricePaise: Number(prodDoc.compareAtPricePaise || prodDoc.pricePaise || 0),
-      updatedAt: new Date().toISOString(),
+      updatedAt: now,
     };
 
     delete documentToSave._id; // avoid immutable _id overwrite
 
     await productsCol.updateOne(
       { id: productId },
-      { $set: documentToSave },
+      { $set: documentToSave, $setOnInsert: { createdAt: now } },
       { upsert: true }
     );
 
