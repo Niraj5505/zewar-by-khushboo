@@ -23,7 +23,7 @@ import { useUIStore } from '../store/uiStore';
 import { formatPaise } from '../lib/formatINR';
 import { BRAND } from '../lib/brand';
 import { triggerFestiveConfetti } from '../components/festive/overlays/DiwaliConfettiBurst';
-import { DiyaIcon } from '../components/festive/DiyaIcon';
+import { Gift } from 'lucide-react';
 import { useCmsStore } from '../admin/lib/cmsStore';
 
 export const Checkout = () => {
@@ -262,9 +262,9 @@ export const Checkout = () => {
           </div>
         )}
 
-        <div className="p-3.5 bg-sand/40 border border-champagne/40 rounded-[3px] text-xs text-espresso/80 flex items-center justify-center gap-2">
-          <DiyaIcon className="w-4 h-4 text-champagne-dark flex-shrink-0" />
-          <span>Your heirlooms will be enclosed in complimentary Diwali gift packaging with handwritten greetings.</span>
+        <div className="p-3.5 bg-[#1B4332]/10 border border-[#1B4332]/30 rounded-[3px] text-xs text-espresso/85 flex items-center justify-center gap-2">
+          <Gift className="w-4 h-4 text-[#9E1B32] flex-shrink-0" />
+          <span>Your heirlooms will be enclosed in complimentary Christmas gift packaging with handwritten greetings.</span>
         </div>
 
         <div className="bg-brandWhite border border-sand-border rounded-[4px] p-6 text-left space-y-4 text-xs sm:text-sm">

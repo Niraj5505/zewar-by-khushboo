@@ -1,8 +1,7 @@
 import React, { useState } from 'react';
 import { useLocation } from 'react-router-dom';
-import { ArrowRight, Gift, Sparkles, X } from 'lucide-react';
+import { ArrowRight, Gift, Snowflake, X } from 'lucide-react';
 import { Modal } from '../../ui/Modal';
-import { DiyaIcon } from '../DiyaIcon';
 import { useFestiveMode } from '../../../hooks/useFestiveMode';
 import { useExitIntent } from '../../../hooks/useExitIntent';
 import { usePopupStore } from '../../../store/popupStore';
@@ -47,33 +46,33 @@ export const DiwaliExitIntent = () => {
       showClose={true}
       className="p-0 overflow-hidden bg-ivory border border-sand-border shadow-2xl rounded-[4px] max-w-md mx-auto text-center"
     >
-      <div className="h-1 bg-gradient-to-r from-champagne via-[#E8A33D] to-champagne" />
+      <div className="h-1.5 bg-gradient-to-r from-[#1B4332] via-[#9E1B32] to-[#C6A15B]" />
 
       <div className="p-6 sm:p-8 space-y-4">
-        <div className="w-12 h-12 mx-auto rounded-full bg-sand/60 border border-sand-border flex items-center justify-center">
-          <DiyaIcon className="w-6 h-6 text-champagne-dark" />
+        <div className="w-12 h-12 mx-auto rounded-full bg-[#1B4332] border border-champagne/60 flex items-center justify-center">
+          <Gift className="w-6 h-6 text-[#F6E3B4]" />
         </div>
 
         <div className="space-y-1.5">
-          <span className="eyebrow text-champagne-dark text-[10px] tracking-widest block">
+          <span className="eyebrow text-[#9E1B32] text-[10px] tracking-widest block">
             Before You Leave Our Boutique
           </span>
           <h3 className="font-serif text-2xl font-medium text-espresso tracking-tight">
-            A Diwali Gesture For You
+            A Christmas Gift For You
           </h3>
           <p className="font-sans text-xs sm:text-sm text-espresso/75 leading-relaxed max-w-xs mx-auto">
-            Take home complimentary luxury velvet gift packaging and insured Pan-India shipping on all heirloom purchases today.
+            Take home complimentary luxury holiday gift packaging and insured Pan-India shipping on all orders today.
           </p>
         </div>
 
         {/* Promotion pill */}
-        <div className="p-3 bg-white border border-champagne/60 rounded-[3px] text-xs text-espresso space-y-1">
-          <p className="font-semibold text-espresso flex items-center justify-center gap-1.5">
-            <Sparkles className="w-3.5 h-3.5 text-champagne-dark" />
-            <span>Use Code: DIWALI10 for 10% Off</span>
+        <div className="p-3 bg-white border border-[#1B4332]/30 rounded-[3px] text-xs text-espresso space-y-1">
+          <p className="font-semibold text-[#1B4332] flex items-center justify-center gap-1.5">
+            <Snowflake className="w-3.5 h-3.5 text-[#9E1B32]" />
+            <span>Use Code: ZEWAR10 for 10% Off</span>
           </p>
           <p className="text-[11px] text-espresso/60">
-            Valid on all handcrafted earrings, necklaces, and bangles.
+            Valid on all handcrafted earrings, necklaces, and hair ornaments.
           </p>
         </div>
 

@@ -208,17 +208,17 @@ export const Cart = () => {
             </div>
           </div>
 
-          {/* Seasonal Festive Offer Card */}
+          {/* Seasonal Christmas Offer Card */}
           <DiwaliCouponCard
-            code="DIWALI10"
-            description="Special Diwali blessing: 10% complimentary festive celebration savings."
+            code="ZEWAR10"
+            description="Special Christmas offer: 10% complimentary holiday savings."
             onApply={(code) => {
               const res = applyCoupon(code);
               if (res.success) {
                 showToast(res.message, 'success');
               }
             }}
-            isApplied={appliedCoupon === 'DIWALI10'}
+            isApplied={appliedCoupon === 'ZEWAR10'}
           />
 
           <div className="flex justify-start">
@@ -233,7 +233,7 @@ export const Cart = () => {
                 <span>Apply Coupon</span>
               </div>
               <p className="text-xs text-espresso/60">
-                Use code <strong className="text-espresso font-mono">DIWALI10</strong> or <strong className="text-espresso font-mono">ZEWAR10</strong> for 10% off.
+                Use code <strong className="text-espresso font-mono">ZEWAR10</strong> for 10% off.
               </p>
             </div>
 

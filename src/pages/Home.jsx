@@ -173,15 +173,9 @@ export const Home = () => {
               {/* Left Hero Content (6 cols) */}
               <div className="lg:col-span-6 space-y-6 sm:space-y-8 text-left py-4 sm:py-8">
                 <div className="flex items-center gap-3">
-                  <div className="inline-flex items-center gap-2 px-3 py-1 bg-sand/60 border border-sand-border/80 rounded-full text-espresso text-[11px] tracking-wider uppercase font-semibold">
-                    <Sparkles className="w-3.5 h-3.5 text-champagne" />
-                    <span>Heirloom Indian Craftsmanship</span>
-                  </div>
-                  {/* Subtle 3D Diya beside badge on high-tier devices */}
-                  <div className="hidden sm:block">
-                    <React.Suspense fallback={null}>
-                      <DiyaScene3D size={44} />
-                    </React.Suspense>
+                  <div className="inline-flex items-center gap-2 px-3 py-1 bg-[#1B4332]/10 border border-[#1B4332]/30 rounded-full text-[#9E1B32] text-[11px] tracking-wider uppercase font-semibold">
+                    <Sparkles className="w-3.5 h-3.5 text-[#1B4332]" />
+                    <span>Christmas Edition • Heirloom Craftsmanship</span>
                   </div>
                 </div>
 

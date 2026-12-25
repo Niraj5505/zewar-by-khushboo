@@ -1,5 +1,5 @@
 import React from 'react';
-import { DiyaIcon } from './DiyaIcon';
+import { Snowflake } from 'lucide-react';
 import { useFestiveMode } from '../../hooks/useFestiveMode';
 
 export const DiyaDivider = ({ className = "" }) => {
@@ -12,23 +12,13 @@ export const DiyaDivider = ({ className = "" }) => {
       aria-hidden="true"
       className={`relative py-6 flex items-center justify-center max-w-5xl mx-auto px-4 ${className}`}
     >
-      {/* Left stroke */}
-      <div className="flex-1 border-t border-espresso/20" />
-
-      {/* Centered ornamental Diya */}
+      <div className="flex-1 border-t border-[#1B4332]/25" />
       <div className="px-4 flex items-center gap-2">
-        <span className="w-1.5 h-1.5 rounded-full bg-champagne/60" />
-        <DiyaIcon
-          className="w-5 h-5 text-champagne-dark"
-          fillLamp="#C6A15B"
-          fillFlame="#E8A33D"
-          stroke="#30251F"
-        />
-        <span className="w-1.5 h-1.5 rounded-full bg-champagne/60" />
+        <span className="w-1.5 h-1.5 rounded-full bg-[#9E1B32]/70" />
+        <Snowflake className="w-4 h-4 text-[#1B4332]" />
+        <span className="w-1.5 h-1.5 rounded-full bg-[#9E1B32]/70" />
       </div>
-
-      {/* Right stroke */}
-      <div className="flex-1 border-t border-espresso/20" />
+      <div className="flex-1 border-t border-[#1B4332]/25" />
     </div>
   );
 };

@@ -1,39 +1,27 @@
 import React from 'react';
-import { FloatingDiyas } from '../ambient/FloatingDiyas';
 import { SparkleCanvas } from '../ambient/SparkleCanvas';
-import { CornerTorans } from '../ambient/CornerTorans';
-import { RangoliCorner } from '../ambient/RangoliCorner';
 import { useFestiveMode } from '../../../hooks/useFestiveMode';
 
 export const DiwaliHeroScene = ({ children }) => {
-  const { canShowHeroScene, deviceTier } = useFestiveMode();
+  const { canShowHeroScene } = useFestiveMode();
 
   if (!canShowHeroScene) return <>{children}</>;
 
   return (
     <div className="relative w-full overflow-hidden">
-      {/* 1. Ambient Warm Glow Radial Backdrop */}
+      {/* 1. Subtle Christmas Pine & Crimson Ambient Glow */}
       <div
         aria-hidden="true"
         className="absolute -top-24 left-1/4 w-[500px] h-[500px] rounded-full opacity-35 blur-3xl pointer-events-none z-0"
         style={{
-          background: 'radial-gradient(circle, rgba(198,161,91,0.25) 0%, rgba(232,163,61,0.12) 45%, transparent 70%)',
+          background: 'radial-gradient(circle, rgba(27,67,50,0.22) 0%, rgba(158,27,50,0.12) 45%, transparent 70%)',
         }}
       />
 
-      {/* 2. Slow-Rising Floating Diyas */}
-      <FloatingDiyas />
-
-      {/* 3. Gold Sparkle Particles */}
+      {/* 2. Soft Gold Shimmer Particles */}
       <SparkleCanvas />
 
-      {/* 4. Torans (Top-Left & Top-Right) */}
-      <CornerTorans />
-
-      {/* 5. Rangoli (Bottom-Right) */}
-      <RangoliCorner />
-
-      {/* 6. Children / Actual Hero Content */}
+      {/* 3. Children / Actual Hero Content */}
       <div className="relative z-20">
         {children}
       </div>
