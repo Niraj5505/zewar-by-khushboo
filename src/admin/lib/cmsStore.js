@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
+import { persist, createJSONStorage } from 'zustand/middleware';
 import {
   INITIAL_PRODUCTS,
   INITIAL_CATEGORIES,
@@ -35,6 +35,53 @@ export const broadcastSync = (type, payload = {}) => {
       // Safe fallback handled by polling
     }
   }
+};
+
+const safeStorage = {
+  getItem: (name) => {
+    try {
+      return typeof window !== 'undefined' ? window.localStorage.getItem(name) : null;
+    } catch {
+      return null;
+    }
+  },
+  setItem: (name, value) => {
+    try {
+      if (typeof window !== 'undefined') {
+        window.localStorage.setItem(name, value);
+      }
+    } catch {
+      // Never crash admin actions if browser localStorage quota is exceeded
+      try {
+        window.localStorage.removeItem(name);
+      } catch {
+        // ignore
+      }
+    }
+  },
+  removeItem: (name) => {
+    try {
+      if (typeof window !== 'undefined') {
+        window.localStorage.removeItem(name);
+      }
+    } catch {
+      // ignore
+    }
+  },
+};
+
+const stripHeavyFields = (obj) => {
+  if (!obj || typeof obj !== 'object') return obj;
+  const copy = { ...obj };
+  if (Array.isArray(copy.images)) {
+    copy.images = copy.images.map((u) =>
+      typeof u === 'string' && u.startsWith('data:') ? '[uploaded-image]' : u
+    );
+  }
+  if (typeof copy.ogImage === 'string' && copy.ogImage.startsWith('data:')) {
+    copy.ogImage = '[uploaded-image]';
+  }
+  return copy;
 };
 
 export const useCmsStore = create(
@@ -143,10 +190,10 @@ export const useCmsStore = create(
           entity,
           entityId: String(entityId || ''),
           ip: "103.21.144.12",
-          before: before || null,
-          after: after || null,
+          before: stripHeavyFields(before) || null,
+          after: stripHeavyFields(after) || null,
         };
-        set((state) => ({ auditLogs: [entry, ...state.auditLogs] }));
+        set((state) => ({ auditLogs: [entry, ...state.auditLogs].slice(0, 50) }));
       },
 
       // PRODUCT MUTATIONS
@@ -1048,6 +1095,21 @@ export const useCmsStore = create(
     }),
     {
       name: 'zewar-cms-v2',
+      storage: createJSONStorage(() => safeStorage),
+      partialize: (state) => ({
+        currentAdmin: state.currentAdmin,
+        isSidebarCollapsed: state.isSidebarCollapsed,
+        storeSettings: state.storeSettings,
+        seoSettings: state.seoSettings,
+        shippingRules: state.shippingRules,
+        pincodes: state.pincodes,
+        announcement: state.announcement,
+        popups: state.popups,
+        pages: state.pages,
+        testimonials: state.testimonials,
+        instagram: state.instagram,
+        homepageSections: state.homepageSections,
+      }),
     }
   )
 );

@@ -2,7 +2,7 @@ import React, { useState, useRef } from 'react';
 import { UploadCloud, X, Star, ArrowLeft, ArrowRight, Image as ImageIcon, Link as LinkIcon, Plus } from 'lucide-react';
 import { useCmsStore } from '../lib/cmsStore';
 
-function compressImageToDataUrl(file, maxWidth = 1200, quality = 0.82) {
+function compressImageToDataUrl(file, maxWidth = 900, quality = 0.78) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => {
