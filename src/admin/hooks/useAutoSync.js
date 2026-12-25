@@ -9,20 +9,20 @@ import { useCmsStore } from '../lib/cmsStore';
  */
 export function useAutoSync(intervalMs = 8000) {
   const fetchLiveAdminData = useCmsStore((s) => s.fetchLiveAdminData);
+  const currentAdmin = useCmsStore((s) => s.currentAdmin);
   const addOrder = useCmsStore((s) => s.addOrder);
   const newOrderAlert = useCmsStore((s) => s.newOrderAlert);
   const setNewOrderAlert = useCmsStore((s) => s.setNewOrderAlert);
 
   const timerRef = useRef(null);
 
-  // 1. Initial fetch on mount & recurring background timer
+  // 1. Initial fetch on mount & recurring background timer (only when logged in)
   useEffect(() => {
-    // Initial fetch
+    if (!currentAdmin?.token) return;
+
     fetchLiveAdminData(false);
 
-    // Set recurring timer
     timerRef.current = setInterval(() => {
-      // Only poll when page is visible to save battery/bandwidth
       if (typeof document !== 'undefined' && document.visibilityState === 'visible') {
         fetchLiveAdminData(true);
       }
@@ -31,10 +31,12 @@ export function useAutoSync(intervalMs = 8000) {
     return () => {
       if (timerRef.current) clearInterval(timerRef.current);
     };
-  }, [fetchLiveAdminData, intervalMs]);
+  }, [fetchLiveAdminData, intervalMs, currentAdmin?.token]);
 
   // 2. Instant sync when browser tab becomes active
   useEffect(() => {
+    if (!currentAdmin?.token) return;
+
     const handleVisibilityChange = () => {
       if (document.visibilityState === 'visible') {
         fetchLiveAdminData(true);
@@ -43,11 +45,11 @@ export function useAutoSync(intervalMs = 8000) {
 
     document.addEventListener('visibilitychange', handleVisibilityChange);
     return () => document.removeEventListener('visibilitychange', handleVisibilityChange);
-  }, [fetchLiveAdminData]);
+  }, [fetchLiveAdminData, currentAdmin?.token]);
 
-  // 3. Real-time BroadcastChannel for cross-tab checkout events
+  // 3. Real-time BroadcastChannel for cross-tab checkout & review events
   useEffect(() => {
-    if (typeof window === 'undefined' || !window.BroadcastChannel) return;
+    if (typeof window === 'undefined' || !window.BroadcastChannel || !currentAdmin?.token) return;
 
     let channel;
     try {
@@ -55,7 +57,8 @@ export function useAutoSync(intervalMs = 8000) {
       channel.onmessage = (event) => {
         if (event.data?.type === 'ORDER_PLACED' && event.data?.order) {
           addOrder(event.data.order);
-          // Refetch from MongoDB to ensure full database consistency
+          fetchLiveAdminData(true);
+        } else if (event.data?.type === 'REVIEW_SUBMITTED') {
           fetchLiveAdminData(true);
         }
       };
@@ -66,7 +69,7 @@ export function useAutoSync(intervalMs = 8000) {
     return () => {
       if (channel) channel.close();
     };
-  }, [addOrder, fetchLiveAdminData]);
+  }, [addOrder, fetchLiveAdminData, currentAdmin?.token]);
 
   return { newOrderAlert, clearAlert: () => setNewOrderAlert(null) };
 }

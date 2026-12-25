@@ -78,7 +78,7 @@ export const Product = () => {
     : 0;
 
   const relatedProducts = product
-    ? allProducts.filter((p) => p.id !== product.id && p.status !== 'archived').slice(0, 4)
+    ? allProducts.filter((p) => p.id !== product.id && p.status !== 'archived' && p.status !== 'draft').slice(0, 4)
     : [];
 
   // Gallery safe list
@@ -86,15 +86,15 @@ export const Product = () => {
     ? Array.isArray(product.images) && product.images.length > 0
       ? product.images
       : product.image
-      ? [product.image]
-      : []
+        ? [product.image]
+        : []
     : [];
 
   // Product Reviews
   const productReviews = product
     ? (reviews || []).filter(
-        (r) => (r.productId === product.id || r.productId === product.slug) && r.status === 'approved'
-      )
+      (r) => (r.productId === product.id || r.productId === product.slug) && r.status === 'approved'
+    )
     : [];
 
   // Review Form State
@@ -175,8 +175,8 @@ export const Product = () => {
         showToast(data.message || 'Failed to submit review.', 'error');
       }
     } catch (err) {
-      showToast('Review submitted for moderation.', 'success');
-      setShowReviewForm(false);
+      console.error('Review submit error:', err);
+      showToast('Unable to submit review right now. Please try again.', 'error');
     }
     setSubmittingReview(false);
   };
@@ -390,10 +390,10 @@ export const Product = () => {
             description: product.description || product.subtitle || product.name,
             image: galleryImages.length > 0
               ? galleryImages.map((img) =>
-                  img.startsWith('http')
-                    ? img
-                    : `https://www.zewarbykhusboo.shop${img.startsWith('/') ? '' : '/'}${img}`
-                )
+                img.startsWith('http')
+                  ? img
+                  : `https://www.zewarbykhusboo.shop${img.startsWith('/') ? '' : '/'}${img}`
+              )
               : undefined,
             sku: product.sku || product.id,
             brand: {
@@ -413,14 +413,14 @@ export const Product = () => {
             },
             ...(productReviews.length > 0
               ? {
-                  aggregateRating: {
-                    '@type': 'AggregateRating',
-                    ratingValue: (
-                      productReviews.reduce((acc, r) => acc + (Number(r.rating) || 5), 0) / productReviews.length
-                    ).toFixed(1),
-                    reviewCount: productReviews.length,
-                  },
-                }
+                aggregateRating: {
+                  '@type': 'AggregateRating',
+                  ratingValue: (
+                    productReviews.reduce((acc, r) => acc + (Number(r.rating) || 5), 0) / productReviews.length
+                  ).toFixed(1),
+                  reviewCount: productReviews.length,
+                },
+              }
               : {}),
           },
           {
@@ -509,11 +509,10 @@ export const Product = () => {
                   key={idx}
                   type="button"
                   onClick={() => setSelectedImage(idx)}
-                  className={`w-16 h-20 flex-shrink-0 rounded-[2px] overflow-hidden border transition-all ${
-                    selectedImage === idx
+                  className={`w-16 h-20 flex-shrink-0 rounded-[2px] overflow-hidden border transition-all ${selectedImage === idx
                       ? 'border-espresso ring-1 ring-espresso shadow-sm'
                       : 'border-sand-border/70 opacity-70 hover:opacity-100'
-                  }`}
+                    }`}
                 >
                   <img src={img} alt="" className="w-full h-full object-cover" />
                 </button>
@@ -584,10 +583,10 @@ export const Product = () => {
               </p>
             )}
             <div className="p-4 bg-gradient-to-r from-[#F9F2E2] via-[#F3E5C2] to-[#F9F2E2] border border-champagne/70 border-l-4 border-l-champagne-dark rounded-[3px] shadow-sm space-y-1">
-              <span className="text-[11px] uppercase tracking-widest font-extrabold text-champagne-dark block">
+              <span className="text-[11px] uppercase tracking-widest font-extrabold text-espresso block">
                 ✦ THE ZEWAR PROMISE
               </span>
-              <p className="font-serif font-bold text-sm sm:text-base text-espresso leading-relaxed">
+              <p className="font-serif font-bold text-sm sm:text-base text-champagne-dark leading-relaxed">
                 &ldquo;{product.promise || BRAND.promise}&rdquo;
               </p>
             </div>

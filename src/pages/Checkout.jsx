@@ -176,6 +176,10 @@ export const Checkout = () => {
       });
 
       const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.success) {
+        throw new Error(data.message || `Could not place order (HTTP ${res.status}). Please try again.`);
+      }
+
       const finalId = data.orderId || generatedRef;
       const createdOrder = data.order || { ...orderPayload, id: finalId, date: new Date().toISOString() };
 
@@ -197,16 +201,12 @@ export const Checkout = () => {
       setStep(4);
       clearCart();
       triggerFestiveConfetti();
-      showToast(`Order confirmed successfully! Order #${finalId}`, 'success');
+      showToast(`Order registered! Order #${finalId} — please send payment proof on WhatsApp.`, 'success');
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (err) {
       console.error('Order placement error:', err);
-      const fallbackId = `ZBK-${Math.floor(100000 + Math.random() * 900000)}`;
-      setOrderId(fallbackId);
       setIsProcessing(false);
-      setStep(4);
-      clearCart();
-      showToast(`Order #${fallbackId} registered successfully!`, 'success');
+      showToast(err?.message || 'Unable to place order right now. Your bag is saved — please try again.', 'error');
     }
   };
 

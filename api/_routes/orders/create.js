@@ -19,11 +19,12 @@ export default async function handler(req, res) {
       billingAddress,
       items,
       pricing,
-      paymentMethod = 'Razorpay',
-      paymentStatus = 'paid',
-      transactionId = '',
+      paymentMethod = 'UPI QR (7627040071@ybl) - Awaiting WhatsApp Proof',
       notes = '',
     } = body;
+
+    // Never trust client-supplied 'paid' status for manual UPI QR orders
+    const resolvedPaymentStatus = 'pending';
 
     if (!customer || !customer.email) {
       return sendJson(res, 400, { success: false, message: 'Customer information and email are required.' });
@@ -42,8 +43,8 @@ export default async function handler(req, res) {
     const productsCol = db.collection('products');
     const customersCol = db.collection('customers');
 
-    // Generate unique order reference (e.g. ZBK-2026-8941)
-    const randomSuffix = Math.floor(1000 + Math.random() * 9000);
+    // Generate unique order reference (e.g. ZBK-2026-894123)
+    const randomSuffix = Math.floor(100000 + Math.random() * 900000);
     const orderId = body.orderId || `ZBK-2026-${randomSuffix}`;
 
     const orderDoc = {
@@ -82,15 +83,15 @@ export default async function handler(req, res) {
         taxPaise: pricing?.taxPaise || 0,
         grandTotalPaise: pricing?.grandTotalPaise || pricing?.total || 0,
       },
-      paymentStatus, // 'paid' | 'pending' (COD)
+      paymentStatus: resolvedPaymentStatus, // 'pending' until WhatsApp proof verified in Admin
       paymentMethod,
-      transactionId: transactionId || `pay_${Date.now()}`,
+      transactionId: body.transactionId || `upi_${Date.now()}`,
       fulfillmentStatus: 'unfulfilled',
       shipment: {
-        courier: 'BlueDart Express Air',
+        courier: 'Standard Insured Courier',
         trackingNumber: '',
         trackingUrl: '',
-        status: 'Order Placed',
+        status: 'Awaiting Payment Proof',
       },
       internalNotes: notes || 'Online storefront order',
       createdAt: new Date().toISOString(),

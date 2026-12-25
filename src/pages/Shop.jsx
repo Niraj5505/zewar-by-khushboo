@@ -79,7 +79,7 @@ export const Shop = () => {
 
   // Filter and sort products
   const filteredProducts = useMemo(() => {
-    let result = [...activeProducts].filter((p) => p.status !== 'archived');
+    let result = [...activeProducts].filter((p) => p.status !== 'archived' && p.status !== 'draft');
 
     // Category filter
     if (selectedCategory && selectedCategory !== 'all') {

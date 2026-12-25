@@ -87,14 +87,8 @@ const stripHeavyFields = (obj) => {
 export const useCmsStore = create(
   persist(
     (set, get) => ({
-      // Current Admin Session
-      currentAdmin: {
-        id: "usr-admin-1",
-        name: "Khushboo Shah",
-        email: "khushboo@zewar.com",
-        role: "SUPER_ADMIN", // SUPER_ADMIN, ADMIN, STAFF
-        token: "jwt_zewar_admin_session_token",
-      },
+      // Current Admin Session (must be authenticated via /admin/login)
+      currentAdmin: null,
       isSidebarCollapsed: false,
       isMobileSidebarOpen: false,
       globalSearchQuery: "",
@@ -328,14 +322,39 @@ export const useCmsStore = create(
         }
       },
 
-      bulkUpdateProductStatus: (ids, status) => {
+      bulkUpdateProductStatus: async (ids, status) => {
+        const before = get().products;
         set((state) => ({
           products: state.products.map((p) =>
             ids.includes(p.id) ? { ...p, status, updatedAt: new Date().toISOString() } : p
           ),
         }));
-        get().addAuditLog('BULK_STATUS_UPDATE', 'PRODUCT', ids.join(','), null, { status, count: ids.length });
-        broadcastSync('CATALOG_UPDATED');
+        const tok = get().currentAdmin?.token;
+        try {
+          const res = await fetch('/api/products/save', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              ...(tok ? { Authorization: `Bearer ${tok}` } : {}),
+            },
+            body: JSON.stringify({ action: 'bulk_status', ids, status }),
+          });
+          if (res.status === 401) {
+            set({ currentAdmin: null, products: before });
+            return { success: false, error: 'Session expired. Please sign in again.' };
+          }
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok || !data.success) {
+            set({ products: before });
+            return { success: false, error: data.message || `Failed to update status (HTTP ${res.status}).` };
+          }
+          get().addAuditLog('BULK_STATUS_UPDATE', 'PRODUCT', ids.join(','), null, { status, count: ids.length });
+          broadcastSync('CATALOG_UPDATED');
+          return { success: true };
+        } catch (err) {
+          set({ products: before });
+          return { success: false, error: err?.message || 'Network error updating products.' };
+        }
       },
 
       updateProductStock: async (id, stock) => {
@@ -345,17 +364,27 @@ export const useCmsStore = create(
             p.id === id ? { ...p, stock: Number(stock), updatedAt: new Date().toISOString() } : p
           ),
         }));
-        const after = get().products.find((p) => p.id === id);
-        get().addAuditLog('STOCK_UPDATE', 'PRODUCT', id, { stock: before?.stock }, { stock });
-        broadcastSync('INVENTORY_UPDATED', { id, stock });
+        const tok = get().currentAdmin?.token;
         try {
-          await fetch('/api/products/save', {
+          const res = await fetch('/api/products/save', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json', ...(get().currentAdmin?.token ? { Authorization: `Bearer ${get().currentAdmin.token}` } : {}) },
+            headers: { 'Content-Type': 'application/json', ...(tok ? { Authorization: `Bearer ${tok}` } : {}) },
             body: JSON.stringify({ action: 'stock_update', id, stock }),
           });
+          if (res.status === 401) {
+            set({ currentAdmin: null });
+            return { success: false, error: 'Session expired. Please sign in again.' };
+          }
+          if (!res.ok) {
+            console.warn('Failed to update stock in MongoDB: HTTP', res.status);
+            return { success: false, error: `HTTP ${res.status}` };
+          }
+          get().addAuditLog('STOCK_UPDATE', 'PRODUCT', id, { stock: before?.stock }, { stock });
+          broadcastSync('INVENTORY_UPDATED', { id, stock });
+          return { success: true };
         } catch (err) {
           console.warn('Failed to update stock in MongoDB:', err);
+          return { success: false, error: err?.message };
         }
       },
 
@@ -462,7 +491,10 @@ export const useCmsStore = create(
       fetchProducts: async (silent = false) => {
         if (!silent) set({ isSyncing: true });
         try {
-          const res = await fetch('/api/products/list');
+          const tok = get().currentAdmin?.token;
+          const res = await fetch('/api/products/list', {
+            headers: tok ? { Authorization: `Bearer ${tok}` } : {},
+          });
           if (res.ok) {
             const data = await res.json();
             if (data.success && Array.isArray(data.products)) {
@@ -512,9 +544,18 @@ export const useCmsStore = create(
         return get().coupons;
       },
 
-      fetchReviews: async () => {
+      fetchReviews: async (includeAll = false) => {
         try {
-          const res = await fetch('/api/reviews/list?status=all');
+          const tok = get().currentAdmin?.token;
+          const useAdminQuery = includeAll && Boolean(tok);
+          const url = useAdminQuery ? '/api/reviews/list?status=all' : '/api/reviews/list?status=approved';
+          const res = await fetch(url, {
+            headers: useAdminQuery ? { Authorization: `Bearer ${tok}` } : {},
+          });
+          if (res.status === 401 && useAdminQuery) {
+            set({ currentAdmin: null });
+            return get().reviews;
+          }
           if (res.ok) {
             const data = await res.json();
             if (data.success && Array.isArray(data.reviews)) {
@@ -592,14 +633,16 @@ export const useCmsStore = create(
           const [ordersRes, custRes, prodRes, catRes, revRes, homeRes, storeRes] = await Promise.all([
             tok ? fetch('/api/orders/list', { headers: { Authorization: `Bearer ${tok}` } }).catch(() => null) : Promise.resolve(null),
             tok ? fetch('/api/customers/list', { headers: { Authorization: `Bearer ${tok}` } }).catch(() => null) : Promise.resolve(null),
-            fetch('/api/products/list').catch(() => null),
+            fetch('/api/products/list', { headers: tok ? { Authorization: `Bearer ${tok}` } : {} }).catch(() => null),
             fetch('/api/categories/list').catch(() => null),
-            fetch('/api/reviews/list?status=all').catch(() => null),
+            fetch(tok ? '/api/reviews/list?status=all' : '/api/reviews/list?status=approved', {
+              headers: tok ? { Authorization: `Bearer ${tok}` } : {},
+            }).catch(() => null),
             fetch('/api/settings/homepage').catch(() => null),
-            fetch('/api/settings/store').catch(() => null),
+            fetch('/api/settings/store', { headers: tok ? { Authorization: `Bearer ${tok}` } : {} }).catch(() => null),
           ]);
 
-          if (ordersRes?.status === 401 || custRes?.status === 401) {
+          if (ordersRes?.status === 401 || custRes?.status === 401 || (tok && revRes?.status === 401)) {
             set({ currentAdmin: null, isSyncing: false });
             return;
           }

@@ -32,7 +32,26 @@ export default async function handler(req, res) {
     }
 
     const body = await parseBody(req);
-    const { action, id, product, stock } = body;
+    const { action, id, ids, status, product, stock } = body;
+
+    if (action === 'bulk_status') {
+      if (!Array.isArray(ids) || ids.length === 0 || !status) {
+        return sendJson(res, 400, { success: false, message: 'Product IDs array and status are required.' });
+      }
+      const allowedStatuses = ['published', 'draft', 'archived'];
+      if (!allowedStatuses.includes(status)) {
+        return sendJson(res, 400, { success: false, message: 'Invalid status value.' });
+      }
+      const resBulk = await productsCol.updateMany(
+        { id: { $in: ids } },
+        { $set: { status, updatedAt: new Date().toISOString() } }
+      );
+      return sendJson(res, 200, {
+        success: true,
+        modifiedCount: resBulk.modifiedCount,
+        message: `Updated status to '${status}' for ${ids.length} product(s).`,
+      });
+    }
 
     if (action === 'delete') {
       if (!id) {

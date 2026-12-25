@@ -43,8 +43,7 @@ export const Contact = () => {
     } catch (err) {
       console.error('Contact form error:', err);
       setIsSubmitting(false);
-      setSubmitted(true);
-      showToast('Your message has been received! We will respond shortly.', 'success');
+      showToast('Unable to send message right now. Please try again or reach us on WhatsApp.', 'error');
     }
   };
 

@@ -1,5 +1,5 @@
 import { getDb } from '../../_db.js';
-import { sendJson } from '../../_utils.js';
+import { getAuthUser, sendJson } from '../../_utils.js';
 
 export default async function handler(req, res) {
   if (req.method === 'OPTIONS') {
@@ -18,7 +18,13 @@ export default async function handler(req, res) {
     const search = url.searchParams.get('search');
     const limit = parseInt(url.searchParams.get('limit') || '100', 10);
 
+    const authUser = getAuthUser(req);
+    const isAdmin = authUser?.type === 'admin';
+
     const filter = {};
+    if (!isAdmin) {
+      filter.status = { $nin: ['draft', 'archived'] };
+    }
     if (category && category !== 'all') {
       filter.category = category.toLowerCase();
     }

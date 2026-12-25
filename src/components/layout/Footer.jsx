@@ -36,8 +36,7 @@ export const Footer = () => {
     } catch (err) {
       console.error('Newsletter error:', err);
       setIsSubmitting(false);
-      showToast('Thank you for subscribing to Zewar by Khushboo!', 'success');
-      setEmail('');
+      showToast('Could not subscribe right now. Please try again later.', 'error');
     }
   };
 

@@ -82,7 +82,7 @@ export const Home = () => {
       : liveIgPosts.length > 0
       ? liveIgPosts
       : activeProducts
-          .filter((p) => p.status !== 'archived' && ((Array.isArray(p.images) && p.images[0]) || p.image))
+          .filter((p) => p.status !== 'archived' && p.status !== 'draft' && ((Array.isArray(p.images) && p.images[0]) || p.image))
           .slice(0, 4)
           .map((p) => ({
             id: `ig-fallback-${p.id}`,
@@ -90,7 +90,7 @@ export const Home = () => {
             caption: p.name,
             postUrl: BRAND.instagramUrl,
           }));
-  const bestSellers = activeProducts.filter((p) => p.isBestSeller && p.status !== 'archived').slice(0, 4);
+  const bestSellers = activeProducts.filter((p) => p.isBestSeller && p.status !== 'archived' && p.status !== 'draft').slice(0, 4);
 
   // Dynamic Hero Section Config from Admin Homepage Editor
   const heroSection = (homepageSections || []).find((s) => s.type === 'hero' || s.id === 'sec-hero');

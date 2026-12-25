@@ -63,7 +63,7 @@ export const Account = () => {
         console.warn('BroadcastChannel error in Account:', err);
       }
     }
-  }, [user?.email]);
+  }, [user?.email, token]);
 
   // Edit profile state
   const [isEditingProfile, setIsEditingProfile] = useState(false);

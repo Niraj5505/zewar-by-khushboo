@@ -21,30 +21,45 @@ export default async function handler(req, res) {
       });
     }
 
+    const cleanEmail = (customerEmail || '').trim().toLowerCase();
+    const db = await getDb();
+
+    // Check if reviewer actually ordered this product
+    let verifiedPurchase = false;
+    if (cleanEmail) {
+      const matchingOrder = await db.collection('orders').findOne({
+        'customer.email': cleanEmail,
+        'items.id': productId,
+      });
+      verifiedPurchase = Boolean(matchingOrder);
+    }
+
     const reviewDoc = {
       id: `REV-${Date.now()}`,
       productId,
       productName: productName || 'Jewellery Heirloom',
-      customerName,
-      customerEmail: (customerEmail || '').trim().toLowerCase(),
-      rating: Number(rating) || 5,
-      title: title || 'Verified Heirloom Review',
-      excerpt,
+      customerName: customerName.trim(),
+      customerEmail: cleanEmail,
+      rating: Math.min(5, Math.max(1, Number(rating) || 5)),
+      title: (title || 'Patron Review').trim(),
+      excerpt: excerpt.trim(),
       date: new Date().toISOString(),
       status: 'pending', // Pending moderation in admin
       reply: '',
-      verifiedPurchase: true,
+      verifiedPurchase,
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     };
 
-    const db = await getDb();
     await db.collection('reviews').insertOne(reviewDoc);
+
+    const publicReview = { ...reviewDoc };
+    delete publicReview.customerEmail;
 
     return sendJson(res, 201, {
       success: true,
       message: 'Thank you! Your review has been submitted for moderation.',
-      review: reviewDoc,
+      review: publicReview,
     });
   } catch (error) {
     console.error('Create Review API Error:', error);
