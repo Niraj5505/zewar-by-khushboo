@@ -20,6 +20,7 @@ export const ProductList = () => {
   const [statusFilter, setStatusFilter] = useState('all');
   const [stockFilter, setStockFilter] = useState('all');
   const [productToDelete, setProductToDelete] = useState(null);
+  const [deleteError, setDeleteError] = useState('');
 
   // Filtered dataset
   const filteredProducts = useMemo(() => {
@@ -39,9 +40,13 @@ export const ProductList = () => {
     updateProduct(p.id, { status: newStatus });
   };
 
-  const handleDeleteConfirm = () => {
+  const handleDeleteConfirm = async () => {
     if (productToDelete) {
-      deleteProduct(productToDelete.id);
+      setDeleteError('');
+      const result = await deleteProduct(productToDelete.id);
+      if (!result?.success) {
+        setDeleteError(result?.error || 'Failed to delete product. Please sign in again.');
+      }
       setProductToDelete(null);
     }
   };
@@ -189,9 +194,16 @@ export const ProductList = () => {
     {
       label: 'Delete Selected',
       variant: 'danger',
-      onClick: (ids) => {
+      onClick: async (ids) => {
         if (confirm(`Are you sure you want to delete ${ids.length} products?`)) {
-          ids.forEach((id) => deleteProduct(id));
+          setDeleteError('');
+          for (const id of ids) {
+            const res = await deleteProduct(id);
+            if (!res?.success) {
+              setDeleteError(res?.error || 'Failed to delete one or more products.');
+              break;
+            }
+          }
         }
       },
     },
@@ -214,6 +226,12 @@ export const ProductList = () => {
           <span>Add Product</span>
         </button>
       </PageHeader>
+
+      {deleteError && (
+        <div className="p-3.5 bg-rose-50 border border-rose-200 text-rose-800 text-xs rounded-[3px] font-medium">
+          ⚠ {deleteError}
+        </div>
+      )}
 
       {/* Filter Component for DataTable */}
       <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">

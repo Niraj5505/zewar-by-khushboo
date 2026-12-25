@@ -19,12 +19,16 @@ export default async function handler(req, res) {
 
     if (req.method === 'DELETE') {
       const url = new URL(req.url, 'http://localhost');
-      const id = url.searchParams.get('id');
+      const id = url.searchParams.get('id') || req.query?.id;
       if (!id) {
         return sendJson(res, 400, { success: false, message: 'Product ID is required for deletion.' });
       }
-      await productsCol.deleteOne({ id });
-      return sendJson(res, 200, { success: true, message: `Product ${id} deleted.` });
+      const delRes = await productsCol.deleteOne({ id });
+      return sendJson(res, 200, {
+        success: true,
+        deletedCount: delRes.deletedCount,
+        message: `Product ${id} deleted.`,
+      });
     }
 
     const body = await parseBody(req);

@@ -247,18 +247,37 @@ export const useCmsStore = create(
 
       deleteProduct: async (id) => {
         const before = get().products.find((p) => p.id === id);
-        set((state) => ({
-          products: state.products.filter((p) => p.id !== id),
-        }));
-        get().addAuditLog('DELETE', 'PRODUCT', id, before, null);
-        broadcastSync('CATALOG_UPDATED');
+        const tok = get().currentAdmin?.token;
         try {
-          await fetch(`/api/products/save?id=${encodeURIComponent(id)}`, {
+          const res = await fetch(`/api/products/save?id=${encodeURIComponent(id)}`, {
             method: 'DELETE',
-            headers: get().currentAdmin?.token ? { Authorization: `Bearer ${get().currentAdmin.token}` } : {},
+            headers: tok ? { Authorization: `Bearer ${tok}` } : {},
           });
+          if (res.status === 401) {
+            set({ currentAdmin: null });
+            return {
+              success: false,
+              error: 'Session expired. Please sign in again at /admin/login.',
+            };
+          }
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok || !data.success) {
+            return {
+              success: false,
+              error: data.message || `Failed to delete product (HTTP ${res.status}).`,
+            };
+          }
+          set((state) => ({
+            products: state.products.filter((p) => p.id !== id),
+          }));
+          get().addAuditLog('DELETE', 'PRODUCT', id, before, null);
+          broadcastSync('CATALOG_UPDATED');
+          return { success: true };
         } catch (err) {
-          console.warn('Failed to delete product from MongoDB:', err);
+          return {
+            success: false,
+            error: err?.message || 'Network error while deleting product.',
+          };
         }
       },
 

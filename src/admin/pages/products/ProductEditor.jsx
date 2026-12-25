@@ -18,6 +18,7 @@ import {
 import { FormField } from '../../components/FormField';
 import { ImageUploader } from '../../components/ImageUploader';
 import { RichTextEditor } from '../../components/RichTextEditor';
+import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { useCmsStore } from '../../lib/cmsStore';
 import { BRAND } from '../../../lib/brand';
 
@@ -54,6 +55,7 @@ export const ProductEditor = () => {
   const categories = useCmsStore((s) => s.categories);
   const addProduct = useCmsStore((s) => s.addProduct);
   const updateProduct = useCmsStore((s) => s.updateProduct);
+  const deleteProduct = useCmsStore((s) => s.deleteProduct);
 
   const existingProduct = isEditing ? products.find((p) => p.id === id) : null;
 
@@ -61,6 +63,25 @@ export const ProductEditor = () => {
   const [isSaved, setIsSaved] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [saveError, setSaveError] = useState('');
+  const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+
+  const handleDeleteConfirm = async () => {
+    setSaveError('');
+    setIsDeleting(true);
+    try {
+      const result = await deleteProduct(id);
+      if (!result?.success) {
+        setSaveError(result?.error || 'Failed to delete product.');
+        setShowDeleteDialog(false);
+        return;
+      }
+      setShowDeleteDialog(false);
+      navigate('/admin/products');
+    } finally {
+      setIsDeleting(false);
+    }
+  };
 
   // Form State
   const [formData, setFormData] = useState({
@@ -343,7 +364,18 @@ export const ProductEditor = () => {
           </div>
         </div>
 
-        <div className="flex items-center gap-2 sm:gap-3 w-full sm:w-auto justify-end">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-3 w-full sm:w-auto justify-end">
+          {isEditing && (
+            <button
+              type="button"
+              onClick={() => setShowDeleteDialog(true)}
+              disabled={isDeleting}
+              className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold uppercase tracking-wider rounded-[2px] transition-colors disabled:opacity-60"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+              <span>{isDeleting ? 'Deleting...' : 'Delete'}</span>
+            </button>
+          )}
           <button
             type="button"
             onClick={() => navigate('/admin/products')}
@@ -894,6 +926,17 @@ export const ProductEditor = () => {
           </div>
         )}
       </form>
+
+      <ConfirmDialog
+        open={showDeleteDialog}
+        onOpenChange={setShowDeleteDialog}
+        title={`Delete "${formData.name || 'this product'}"?`}
+        description="This will remove the product permanently from both the admin panel and the customer storefront."
+        confirmLabel={isDeleting ? 'Deleting...' : 'Delete Product'}
+        isDestructive={true}
+        isLoading={isDeleting}
+        onConfirm={handleDeleteConfirm}
+      />
     </div>
   );
 };
