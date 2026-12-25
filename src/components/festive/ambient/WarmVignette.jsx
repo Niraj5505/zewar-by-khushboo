@@ -11,7 +11,8 @@ export const WarmVignette = () => {
       aria-hidden="true"
       className="fixed inset-0 pointer-events-none z-[1] select-none"
       style={{
-        background: 'radial-gradient(ellipse at center, transparent 60%, rgba(232,163,61,0.08) 100%)',
+        background:
+          'radial-gradient(ellipse at center, transparent 58%, rgba(27,67,50,0.08) 88%, rgba(158,27,50,0.09) 100%)',
       }}
     />
   );

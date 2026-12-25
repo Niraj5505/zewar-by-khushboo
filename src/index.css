@@ -120,6 +120,33 @@ body[data-festive="true"] .btn-gold {
   100% { background-position: 200% 0; }
 }
 
+@keyframes christmasSnowFall {
+  0% {
+    transform: translate3d(0, -10px, 0);
+  }
+  50% {
+    transform: translate3d(var(--snow-drift, 18px), 52vh, 0);
+  }
+  100% {
+    transform: translate3d(0, 108vh, 0);
+  }
+}
+
+/* Christmas Theme Accents (Global when data-season="christmas") */
+body[data-season="christmas"] header {
+  border-bottom-color: rgba(158, 27, 50, 0.25);
+}
+
+body[data-season="christmas"] footer {
+  background: linear-gradient(180deg, #F5EFE6 0%, #EDE4D8 100%);
+  border-top: 2px solid #1B4332;
+}
+
+body[data-season="christmas"] ::selection {
+  background-color: #9E1B32;
+  color: #FAF7F0;
+}
+
 /* Accessibility: respect prefers-reduced-motion */
 @media (prefers-reduced-motion: reduce) {
   * {

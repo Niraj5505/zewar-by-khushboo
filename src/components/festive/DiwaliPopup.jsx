@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { ArrowRight, Sparkles } from 'lucide-react';
+import { ArrowRight, Snowflake, Gift } from 'lucide-react';
 import { Modal } from '../ui/Modal';
 import { DiyaIcon } from './DiyaIcon';
 import { useFestiveMode } from '../../hooks/useFestiveMode';
@@ -75,41 +75,36 @@ export const DiwaliPopup = () => {
       showClose={true}
       className="p-0 overflow-hidden bg-ivory border border-sand-border shadow-2xl rounded-[4px] max-w-md mx-auto"
     >
-      {/* Top Ornamental Header Bar */}
-      <div className="h-1 bg-gradient-to-r from-champagne via-[#E8A33D] to-champagne" />
+      {/* Top Ornamental Holiday Header Bar */}
+      <div className="h-1.5 bg-gradient-to-r from-[#1B4332] via-[#9E1B32] to-[#C6A15B]" />
 
       <div className="p-6 sm:p-8 text-center space-y-5">
-        {/* Diya Emblem */}
-        <div className="w-14 h-14 mx-auto rounded-full bg-sand/60 border border-sand-border flex items-center justify-center shadow-inner">
-          <DiyaIcon
-            className="w-7 h-7 text-champagne-dark"
-            fillLamp="#C6A15B"
-            fillFlame="#E8A33D"
-            stroke="#30251F"
-          />
+        {/* Holiday Emblem */}
+        <div className="w-14 h-14 mx-auto rounded-full bg-[#1B4332] border border-champagne/60 flex items-center justify-center shadow-md">
+          <Gift className="w-7 h-7 text-[#F6E3B4]" />
         </div>
 
         {/* Header and Story copy */}
         <div className="space-y-2">
-          <span className="eyebrow text-champagne-dark text-[10px] tracking-widest flex items-center justify-center gap-1.5">
-            <Sparkles className="w-3 h-3 text-champagne" />
-            <span>Festival of Lights</span>
-            <Sparkles className="w-3 h-3 text-champagne" />
+          <span className="eyebrow text-[#9E1B32] text-[10px] tracking-widest flex items-center justify-center gap-1.5">
+            <Snowflake className="w-3 h-3 text-[#1B4332]" />
+            <span>Season&apos;s Greetings</span>
+            <Snowflake className="w-3 h-3 text-[#1B4332]" />
           </span>
           <h3 className="font-serif text-2xl sm:text-3xl font-medium text-espresso tracking-tight">
-            {popupTitle || 'Celebrate with Zewar'}
+            {popupTitle || 'Merry Christmas from Zewar'}
           </h3>
           <p className="font-sans text-xs sm:text-sm text-espresso/75 leading-relaxed max-w-sm mx-auto">
             {popupBody ||
-              'May your festive celebrations sparkle with eternal light and joyous heirlooms. Discover bespoke packaging and curated festive edits.'}
+              'Wishing you warmth, sparkle, and timeless joy this holiday season. Enjoy complimentary festive gift wrapping on every order.'}
           </p>
         </div>
 
         {/* Feature highlight */}
-        <div className="p-3 bg-sand/40 border border-sand-border/70 rounded-[3px] text-xs text-espresso/80 space-y-0.5">
-          <p className="font-semibold text-espresso">Complimentary Festive Gift Box</p>
+        <div className="p-3 bg-[#1B4332]/5 border border-[#1B4332]/20 rounded-[3px] text-xs text-espresso/80 space-y-0.5">
+          <p className="font-semibold text-[#1B4332]">Complimentary Christmas Gift Box</p>
           <p className="text-[11px] text-espresso/60">
-            Hand-wrapped in signature suede keepsake pouches with gold wax seal.
+            Hand-wrapped in signature keepsake packaging ready for gifting.
           </p>
         </div>
 
@@ -118,10 +113,10 @@ export const DiwaliPopup = () => {
           <button
             type="button"
             onClick={handleCta}
-            className="w-full py-3 bg-espresso hover:bg-espresso-light text-ivory font-semibold text-xs uppercase tracking-widest rounded-[2px] transition-all flex items-center justify-center gap-2 shadow-sm"
+            className="w-full py-3 bg-[#9E1B32] hover:bg-[#7F1528] text-ivory font-semibold text-xs uppercase tracking-widest rounded-[2px] transition-all flex items-center justify-center gap-2 shadow-sm"
           >
-            <span>{popupCtaText || 'Explore Diwali Edits'}</span>
-            <ArrowRight className="w-3.5 h-3.5 text-champagne" />
+            <span>{popupCtaText || 'Explore Holiday Edits'}</span>
+            <ArrowRight className="w-3.5 h-3.5 text-[#F6E3B4]" />
           </button>
 
           <button

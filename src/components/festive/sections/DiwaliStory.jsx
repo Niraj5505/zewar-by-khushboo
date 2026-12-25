@@ -1,5 +1,5 @@
 import React from 'react';
-import { DiyaIcon } from '../DiyaIcon';
+import { Snowflake } from 'lucide-react';
 import { DiwaliDivider } from './DiwaliDivider';
 import { useFestiveMode } from '../../../hooks/useFestiveMode';
 
@@ -12,22 +12,22 @@ export const DiwaliStory = () => {
     <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 select-none">
       <DiwaliDivider />
 
-      <div className="bg-sand/30 border border-sand-border rounded-[4px] p-6 sm:p-12 overflow-hidden">
+      <div className="bg-gradient-to-br from-[#1B4332]/5 via-sand/30 to-[#9E1B32]/5 border border-[#1B4332]/20 rounded-[4px] p-6 sm:p-12 overflow-hidden">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
           {/* Left Text (7 cols) */}
           <div className="lg:col-span-7 space-y-4 text-left">
-            <span className="eyebrow text-champagne-dark flex items-center gap-1.5">
-              <DiyaIcon className="w-3.5 h-3.5" />
-              <span>Festive Heritage</span>
+            <span className="eyebrow text-[#9E1B32] flex items-center gap-1.5">
+              <Snowflake className="w-3.5 h-3.5 text-[#1B4332]" />
+              <span>Christmas Season</span>
             </span>
 
             <h3 className="font-serif text-2xl sm:text-3xl text-espresso font-medium leading-snug">
-              {storyTitle || 'Why We Celebrate Diwali at Zewar'}
+              {storyTitle || 'A Royal Christmas with Zewar'}
             </h3>
 
             <p className="font-sans text-xs sm:text-sm text-espresso/75 leading-relaxed">
               {storyText ||
-                'Diwali represents the timeless triumph of radiance, honoring artisan traditions passed down through generations. At Zewar, our karigars hand-knot every seed pearl and hand-set each uncut polki stone with devotion, crafting heirlooms meant to illuminate your festive celebrations with ancestral warmth.'}
+                'Celebrate the magic of Christmas with timeless royal heritage. Every handcrafted Kundan, pearl, and meenakari piece arrives wrapped in signature festive luxury — ready to gift to the ones you cherish most.'}
             </p>
 
             <div className="pt-2 text-xs font-serif italic text-espresso/60">

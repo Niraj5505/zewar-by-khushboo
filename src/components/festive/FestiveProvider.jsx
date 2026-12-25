@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useEffect } from 'react';
 import { useFestiveMode } from '../../hooks/useFestiveMode';
 import { WarmVignette } from './ambient/WarmVignette';
+import { ChristmasSnow } from './ambient/ChristmasSnow';
 import { DiwaliConfettiBurst } from './overlays/DiwaliConfettiBurst';
 import { FestiveAmbience } from './audio/FestiveAmbience';
 
@@ -23,24 +24,28 @@ export const FestiveProvider = ({ children }) => {
 
     if (isActive) {
       document.body.setAttribute('data-festive', 'true');
-      document.documentElement.style.setProperty('--festive-accent', '#E8A33D');
-      document.documentElement.style.setProperty('--festive-deep', '#B33A2B');
-      document.documentElement.style.setProperty('--festive-glow', 'rgba(198, 161, 91, 0.35)');
+      document.body.setAttribute('data-season', 'christmas');
+      document.documentElement.style.setProperty('--festive-accent', '#9E1B32');
+      document.documentElement.style.setProperty('--festive-deep', '#1B4332');
+      document.documentElement.style.setProperty('--festive-glow', 'rgba(198, 161, 91, 0.42)');
     } else {
       document.body.removeAttribute('data-festive');
+      document.body.removeAttribute('data-season');
     }
 
     return () => {
       document.body.removeAttribute('data-festive');
+      document.body.removeAttribute('data-season');
     };
   }, [isActive]);
 
   return (
     <FestiveContext.Provider value={festiveMode}>
       {children}
-      {/* Global Ambient Viewport Vignette */}
+      {/* Global Christmas Falling Snow & Warm Holiday Vignette */}
+      <ChristmasSnow />
       <WarmVignette />
-      {/* One-shot Confetti Burst Canvas */}
+      {/* One-shot Christmas Confetti Burst Canvas */}
       <DiwaliConfettiBurst />
       {/* Optional Calm Festive Music */}
       <FestiveAmbience />

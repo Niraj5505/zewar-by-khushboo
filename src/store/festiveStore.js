@@ -1,10 +1,10 @@
 import { create } from 'zustand';
 
-const BANNER_STORAGE_KEY = 'zewar.diwali.banner.v1';
-const POPUP_STORAGE_KEY = 'zewar.diwali.popup.v1';
-const OPTOUT_STORAGE_KEY = 'zewar.diwali.optout';
-const PREFS_STORAGE_KEY = 'zewar.diwali.prefs.v2';
-const SETTINGS_STORAGE_KEY = 'zewar.diwali.settings.v3';
+const BANNER_STORAGE_KEY = 'zewar.christmas.banner.v1';
+const POPUP_STORAGE_KEY = 'zewar.christmas.popup.v1';
+const OPTOUT_STORAGE_KEY = 'zewar.christmas.optout.v1';
+const PREFS_STORAGE_KEY = 'zewar.christmas.prefs.v1';
+const SETTINGS_STORAGE_KEY = 'zewar.christmas.settings.v1';
 
 const getStoredBool = (key, defaultVal = false) => {
   try {
@@ -38,38 +38,40 @@ const storedPrefs = getStoredJson(PREFS_STORAGE_KEY, defaultPrefs);
 
 export const useFestiveStore = create((set, get) => ({
   enabled: storedSettings.enabled !== undefined ? storedSettings.enabled : true,
-  mode: storedSettings.mode || 'auto', // 'auto' | 'on' | 'off'
+  mode: storedSettings.mode || 'on', // 'auto' | 'on' | 'off'
   userOptOut: getStoredBool(OPTOUT_STORAGE_KEY, false),
   bannerDismissed: getStoredBool(BANNER_STORAGE_KEY, false),
   popupSeen: getStoredBool(POPUP_STORAGE_KEY, false),
 
-  // Date window
-  startDate: storedSettings.startDate || '2026-10-14',
-  endDate: storedSettings.endDate || '2026-11-05',
+  // Date window (Christmas & New Year)
+  startDate: storedSettings.startDate || '2026-12-01',
+  endDate: storedSettings.endDate || '2027-01-05',
 
   // Granular user preferences
   prefs: storedPrefs,
 
   // Marketing & Content Fields
-  bannerMessage: storedSettings.bannerMessage || 'Diwali Gifting — Complimentary Gift Wrapping on All Orders',
-  bannerLinkText: storedSettings.bannerLinkText || 'Explore Gifts',
+  bannerMessage:
+    storedSettings.bannerMessage ||
+    'Merry Christmas — Complimentary Holiday Gift Wrapping on All Royal Orders',
+  bannerLinkText: storedSettings.bannerLinkText || 'Shop Christmas Gifts',
   bannerLinkUrl: storedSettings.bannerLinkUrl || '/shop',
 
   giftWrappingEnabled: storedSettings.giftWrappingEnabled !== undefined ? storedSettings.giftWrappingEnabled : true,
-  countdownEndDate: storedSettings.countdownEndDate || '', // optional, only if real offer
+  countdownEndDate: storedSettings.countdownEndDate || '',
 
   giftingProductIds: storedSettings.giftingProductIds || [],
 
-  storyTitle: storedSettings.storyTitle || 'Why We Celebrate Diwali at Zewar',
+  storyTitle: storedSettings.storyTitle || 'A Royal Christmas with Zewar',
   storyText:
     storedSettings.storyText ||
-    'Diwali represents the timeless triumph of radiance, honoring artisan traditions passed down through generations. At Zewar, our karigars hand-knot every seed pearl and hand-set each uncut polki stone with devotion, crafting heirlooms meant to illuminate your festive celebrations with ancestral warmth.',
+    'Celebrate the magic of Christmas with timeless royal heritage. Every handcrafted Kundan, pearl, and meenakari piece arrives wrapped in signature festive luxury — ready to gift to the ones you cherish most.',
 
-  popupTitle: storedSettings.popupTitle || 'Celebrate with Zewar',
+  popupTitle: storedSettings.popupTitle || 'Merry Christmas from Zewar',
   popupBody:
     storedSettings.popupBody ||
-    'May your festive celebrations sparkle with eternal light and joyous heirlooms. Discover bespoke packaging and curated festive edits.',
-  popupCtaText: storedSettings.popupCtaText || 'Explore Diwali Edits',
+    'Wishing you warmth, sparkle, and timeless joy this holiday season. Enjoy complimentary festive gift wrapping on every order.',
+  popupCtaText: storedSettings.popupCtaText || 'Explore Holiday Edits',
   popupCtaUrl: storedSettings.popupCtaUrl || '/shop',
   popupImage: storedSettings.popupImage || '',
 

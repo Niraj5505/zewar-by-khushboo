@@ -36,7 +36,7 @@ export const DiwaliConfettiBurst = () => {
       const originX = e.detail?.x || width - 60;
       const originY = e.detail?.y || 60;
 
-      const colors = ['#C6A15B', '#E8A33D', '#B33A2B', '#F2B84B', '#FAF7F0'];
+      const colors = ['#9E1B32', '#1B4332', '#C6A15B', '#F6E3B4', '#FFFFFF'];
       const count = deviceTier === 'low' ? 30 : 60;
 
       for (let i = 0; i < count; i++) {
