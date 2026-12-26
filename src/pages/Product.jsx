@@ -81,13 +81,16 @@ export const Product = () => {
     ? allProducts.filter((p) => p.id !== product.id && p.status !== 'archived' && p.status !== 'draft').slice(0, 4)
     : [];
 
-  // Gallery safe list
+  // Gallery safe list (supports string URLs and { url, alt } objects)
   const galleryImages = product
-    ? Array.isArray(product.images) && product.images.length > 0
-      ? product.images
-      : product.image
+    ? (Array.isArray(product.images) && product.images.length > 0
+        ? product.images
+        : product.image
         ? [product.image]
         : []
+      )
+        .map((img) => (typeof img === 'string' ? img : img?.url || ''))
+        .filter(Boolean)
     : [];
 
   // Product Reviews

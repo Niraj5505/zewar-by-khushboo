@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { PageHeader } from '../../components/PageHeader';
 import { FormField } from '../../components/FormField';
+import { SingleImageUploader } from '../../components/SingleImageUploader';
 import { useCmsStore } from '../../lib/cmsStore';
 
 export const HomepageEditor = () => {
@@ -261,16 +262,15 @@ export const HomepageEditor = () => {
                       </div>
 
                       <FormField label="Hero Background / Showcase Image">
-                        <input
-                          type="text"
+                        <SingleImageUploader
                           value={editingSection.backgroundImage || ''}
-                          onChange={(e) =>
+                          onChange={(url) =>
                             setEditingSection({
                               ...editingSection,
-                              backgroundImage: e.target.value,
+                              backgroundImage: url,
                             })
                           }
-                          className="w-full px-3 py-2 border border-sand-border rounded outline-none font-mono"
+                          folder="zewar-homepage"
                         />
                       </FormField>
                     </>
@@ -339,14 +339,13 @@ export const HomepageEditor = () => {
                         />
                       </FormField>
 
-                      <FormField label="Craftsmanship Image URL">
-                        <input
-                          type="text"
+                      <FormField label="Craftsmanship Image">
+                        <SingleImageUploader
                           value={editingSection.storyImage || ''}
-                          onChange={(e) =>
-                            setEditingSection({ ...editingSection, storyImage: e.target.value })
+                          onChange={(url) =>
+                            setEditingSection({ ...editingSection, storyImage: url })
                           }
-                          className="w-full px-3 py-2 border border-sand-border rounded font-mono"
+                          folder="zewar-homepage"
                         />
                       </FormField>
                     </>

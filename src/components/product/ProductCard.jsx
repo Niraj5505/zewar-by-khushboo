@@ -17,6 +17,14 @@ export const ProductCard = ({ product, priority = false }) => {
 
   const isFav = isInWishlist(product.id);
   const discount = calculateDiscount(product.compareAtPricePaise, product.pricePaise);
+  const rawImg = Array.isArray(product.images) && product.images.length > 0 ? product.images[0] : product.image;
+  const coverImage = typeof rawImg === 'string' ? rawImg : rawImg?.url || '';
+  const coverAlt = typeof rawImg === 'object' && rawImg?.alt ? rawImg.alt : product.name;
+  const [imgFailed, setImgFailed] = React.useState(false);
+
+  React.useEffect(() => {
+    setImgFailed(false);
+  }, [coverImage]);
 
   const handleAddToCart = (e) => {
     e.preventDefault();
@@ -53,11 +61,12 @@ export const ProductCard = ({ product, priority = false }) => {
       {/* 4:5 Portrait Image Container */}
       <div className="relative aspect-[4/5] bg-sand/50 overflow-hidden flex items-center justify-center">
         <Link to={`/product/${product.slug}`} className="w-full h-full flex items-center justify-center">
-          {product.images?.[0] ? (
+          {coverImage && !imgFailed ? (
             <img
-              src={product.images[0]}
-              alt={product.name}
+              src={coverImage}
+              alt={coverAlt}
               loading={priority ? 'eager' : 'lazy'}
+              onError={() => setImgFailed(true)}
               className="w-full h-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-105"
             />
           ) : (

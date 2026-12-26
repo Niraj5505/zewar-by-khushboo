@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { PageHeader } from '../../components/PageHeader';
 import { FormField } from '../../components/FormField';
+import { SingleImageUploader } from '../../components/SingleImageUploader';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { useCmsStore } from '../../lib/cmsStore';
 
@@ -280,13 +281,11 @@ export const CategoryList = () => {
                 />
               </FormField>
 
-              <FormField label="Cover Image URL">
-                <input
-                  type="text"
+              <FormField label="Cover Image">
+                <SingleImageUploader
                   value={categoryForm.image}
-                  onChange={(e) => setCategoryForm({ ...categoryForm, image: e.target.value })}
-                  placeholder="/images/hero-jewellery.jpg"
-                  className="w-full px-3 py-2 text-xs border border-sand-border rounded-[2px] focus:ring-2 focus:ring-champagne outline-none"
+                  onChange={(url) => setCategoryForm({ ...categoryForm, image: url })}
+                  folder="zewar-categories"
                 />
               </FormField>
 

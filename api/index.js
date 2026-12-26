@@ -9,6 +9,7 @@ import contactSendHandler from './_routes/contact/send.js';
 import couponsListHandler from './_routes/coupons/list.js';
 import customersListHandler from './_routes/customers/list.js';
 import emailSendHandler from './_routes/email/send.js';
+import imagesGetHandler from './_routes/images/get.js';
 import instagramFeedHandler from './_routes/instagram/feed.js';
 import newsletterSubscribeHandler from './_routes/newsletter/subscribe.js';
 import ordersCreateHandler from './_routes/orders/create.js';
@@ -58,6 +59,19 @@ export default async function handler(req, res) {
   // Extract path after /api/ (or root-rewritten paths like /sitemap.xml)
   const url = req.url || '';
   const pathname = url.split('?')[0].replace(/^\/api\/?/, '').replace(/^\/+/, '').replace(/\/$/, '');
+
+  // Support dynamic /api/images/:id route
+  if (pathname.startsWith('images/')) {
+    try {
+      return await imagesGetHandler(req, res);
+    } catch (err) {
+      console.error(`[API Error] /api/${pathname}:`, err);
+      return sendJson(res, 500, {
+        success: false,
+        message: err.message || 'Internal Server Error',
+      });
+    }
+  }
 
   const matched = routes[pathname];
   if (matched) {

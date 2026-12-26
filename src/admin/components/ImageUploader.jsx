@@ -1,8 +1,21 @@
 import React, { useState, useRef } from 'react';
-import { UploadCloud, X, Star, ArrowLeft, ArrowRight, Image as ImageIcon, Link as LinkIcon, Plus } from 'lucide-react';
+import {
+  UploadCloud,
+  X,
+  Star,
+  ArrowLeft,
+  ArrowRight,
+  Link as LinkIcon,
+  Loader2,
+  AlertCircle,
+  CheckCircle2,
+} from 'lucide-react';
 import { useCmsStore } from '../lib/cmsStore';
 
-function compressImageToDataUrl(file, maxWidth = 900, quality = 0.78) {
+const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+const UPLOAD_TIMEOUT_MS = 30000;
+
+export async function compressImageToDataUrl(file, maxWidth = 1200, quality = 0.82) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => {
@@ -10,115 +23,198 @@ function compressImageToDataUrl(file, maxWidth = 900, quality = 0.78) {
       img.onload = () => {
         const scale = img.width > maxWidth ? maxWidth / img.width : 1;
         const canvas = document.createElement('canvas');
-        canvas.width = Math.round(img.width * scale);
-        canvas.height = Math.round(img.height * scale);
+        canvas.width = Math.max(1, Math.round(img.width * scale));
+        canvas.height = Math.max(1, Math.round(img.height * scale));
         const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          reject(new Error('Canvas context unavailable for image compression.'));
+          return;
+        }
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
         ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-        resolve(canvas.toDataURL('image/jpeg', quality));
+        const outMime = file.type === 'image/png' ? 'image/jpeg' : file.type;
+        resolve(canvas.toDataURL(outMime === 'image/webp' ? 'image/webp' : 'image/jpeg', quality));
       };
-      img.onerror = () => resolve(reader.result);
+      img.onerror = () => reject(new Error(`"${file.name}" could not be read as a valid image.`));
       img.src = reader.result;
     };
-    reader.onerror = reject;
+    reader.onerror = () => reject(new Error(`Failed to read "${file.name}".`));
     reader.readAsDataURL(file);
   });
+}
+
+export async function uploadImageFile(file, { folder = 'zewar-jewellery', maxSizeMb = 8 } = {}) {
+  const mime = file.type === 'image/jpg' ? 'image/jpeg' : file.type;
+  if (!ALLOWED_TYPES.includes(mime)) {
+    throw new Error(`"${file.name}" is not supported. Use JPG, JPEG, PNG, or WEBP.`);
+  }
+  if (file.size > maxSizeMb * 1024 * 1024) {
+    throw new Error(`"${file.name}" exceeds the ${maxSizeMb} MB limit.`);
+  }
+
+  const token = useCmsStore.getState().currentAdmin?.token;
+  if (!token) {
+    throw new Error('Admin session expired. Please sign in again at /admin/login.');
+  }
+
+  const dataUrl = await compressImageToDataUrl(file);
+
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), UPLOAD_TIMEOUT_MS);
+
+  try {
+    const res = await fetch('/api/upload/image', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({
+        image: dataUrl,
+        folder,
+        filename: file.name,
+      }),
+      signal: controller.signal,
+    });
+
+    if (res.status === 401) {
+      useCmsStore.getState().logoutAdmin();
+      throw new Error('Session expired. Please sign in again at /admin/login.');
+    }
+
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data?.success || !data?.url) {
+      throw new Error(data?.message || `Upload failed (HTTP ${res.status}).`);
+    }
+
+    return {
+      url: data.url,
+      publicId: data.publicId || '',
+      provider: data.provider || 'storage',
+      alt: file.name.replace(/\.[^/.]+$/, '').replace(/[-_]+/g, ' ').trim(),
+    };
+  } catch (err) {
+    if (err?.name === 'AbortError') {
+      throw new Error(`Upload timed out for "${file.name}". Please check your connection and retry.`);
+    }
+    throw err;
+  } finally {
+    clearTimeout(timeoutId);
+  }
+}
+
+function isValidImageUrl(raw) {
+  if (!raw || typeof raw !== 'string') return false;
+  const trimmed = raw.trim();
+  if (trimmed.startsWith('/')) return true;
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+  } catch {
+    return false;
+  }
 }
 
 export const ImageUploader = ({
   images = [],
   onChange,
   maxFiles = 8,
-  maxSizeMb = 5,
+  maxSizeMb = 8,
+  folder = 'zewar-jewellery',
 }) => {
   const [urlInput, setUrlInput] = useState('');
   const [showUrlBox, setShowUrlBox] = useState(false);
   const [error, setError] = useState('');
+  const [statusMsg, setStatusMsg] = useState('');
   const [isUploading, setIsUploading] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState('');
   const fileInputRef = useRef(null);
 
-  // Normalize images to array of objects: { url, alt } or strings
-  const normalizedImages = images.map((img) =>
-    typeof img === 'string' ? { url: img, alt: '' } : img
-  );
+  const normalizedImages = (images || [])
+    .map((img) => (typeof img === 'string' ? { url: img, alt: '' } : img))
+    .filter((img) => img && img.url);
 
-  const handleFiles = async (files) => {
+  const handleFiles = async (fileList) => {
     setError('');
+    setStatusMsg('');
+    const files = Array.from(fileList || []);
+    if (files.length === 0) return;
+
+    const remainingSlots = maxFiles - normalizedImages.length;
+    if (remainingSlots <= 0) {
+      setError(`Maximum of ${maxFiles} images already added. Remove an image to upload more.`);
+      return;
+    }
+
+    const toUpload = files.slice(0, remainingSlots);
     setIsUploading(true);
-    const newItems = [];
-    const validTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/avif'];
-    const token = useCmsStore.getState().currentAdmin?.token;
+    const uploadedItems = [];
+    const failures = [];
 
     try {
-      for (let i = 0; i < files.length; i++) {
-        const file = files[i];
-        if (!validTypes.includes(file.type)) {
-          setError(`"${file.name}" is not a supported format (JPG, PNG, WEBP, AVIF only).`);
-          continue;
-        }
-        if (file.size > maxSizeMb * 1024 * 1024) {
-          setError(`"${file.name}" exceeds the ${maxSizeMb}MB maximum file size limit.`);
-          continue;
-        }
-
-        const dataUrl = await compressImageToDataUrl(file);
-        let finalUrl = dataUrl;
-
-        // Try uploading to Cloudinary via server endpoint; fall back to compact data URL
+      for (let i = 0; i < toUpload.length; i++) {
+        const file = toUpload[i];
+        setUploadProgress(`Uploading ${i + 1} of ${toUpload.length}: ${file.name}...`);
         try {
-          const uploadRes = await fetch('/api/upload/image', {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              ...(token ? { Authorization: `Bearer ${token}` } : {}),
-            },
-            body: JSON.stringify({ image: dataUrl, folder: 'zewar-jewellery' }),
-          });
-          if (uploadRes.ok) {
-            const uploadData = await uploadRes.json().catch(() => ({}));
-            if (uploadData?.success && uploadData.url) {
-              finalUrl = uploadData.url;
-            }
+          const item = await uploadImageFile(file, { folder, maxSizeMb });
+          // Avoid duplicate URLs in same gallery
+          const alreadyExists =
+            normalizedImages.some((ex) => ex.url === item.url) ||
+            uploadedItems.some((ex) => ex.url === item.url);
+          if (!alreadyExists) {
+            uploadedItems.push(item);
           }
-        } catch {
-          // Keep compact compressed data URL so image persists in MongoDB & renders everywhere
+        } catch (err) {
+          failures.push(err?.message || `Failed to upload "${file.name}".`);
         }
-
-        newItems.push({
-          url: finalUrl,
-          alt: file.name.replace(/\.[^/.]+$/, '').replace(/[-_]/g, ' '),
-        });
       }
 
-      if (newItems.length > 0) {
-        const combined = [...normalizedImages, ...newItems].slice(0, maxFiles);
-        onChange(combined);
+      if (uploadedItems.length > 0) {
+        onChange([...normalizedImages, ...uploadedItems].slice(0, maxFiles));
+        setStatusMsg(`${uploadedItems.length} image${uploadedItems.length > 1 ? 's' : ''} uploaded & saved permanently.`);
       }
-    } catch {
-      setError('Failed to process selected image(s). Please try again.');
+
+      if (failures.length > 0) {
+        setError(failures.join(' '));
+      }
     } finally {
       setIsUploading(false);
+      setUploadProgress('');
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
     }
   };
 
   const handleDrop = (e) => {
     e.preventDefault();
-    if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+    if (!isUploading && e.dataTransfer.files && e.dataTransfer.files.length > 0) {
       handleFiles(e.dataTransfer.files);
     }
   };
 
   const handleAddUrl = (e) => {
     e.preventDefault();
-    if (!urlInput.trim()) return;
-    const combined = [...normalizedImages, { url: urlInput.trim(), alt: '' }].slice(0, maxFiles);
-    onChange(combined);
+    setError('');
+    const trimmed = urlInput.trim();
+    if (!trimmed) return;
+    if (!isValidImageUrl(trimmed)) {
+      setError('Please enter a valid HTTPS image URL or /images/... path.');
+      return;
+    }
+    if (normalizedImages.some((it) => it.url === trimmed)) {
+      setError('This image URL is already in the gallery.');
+      return;
+    }
+    onChange([...normalizedImages, { url: trimmed, alt: '' }].slice(0, maxFiles));
     setUrlInput('');
     setShowUrlBox(false);
+    setStatusMsg('Image URL added.');
   };
 
   const handleRemove = (index) => {
-    const updated = normalizedImages.filter((_, i) => i !== index);
-    onChange(updated);
+    onChange(normalizedImages.filter((_, i) => i !== index));
   };
 
   const handleSetPrimary = (index) => {
@@ -150,27 +246,32 @@ export const ImageUploader = ({
       <div
         onDragOver={(e) => e.preventDefault()}
         onDrop={handleDrop}
-        onClick={() => fileInputRef.current?.click()}
-        className="border-2 border-dashed border-sand-border hover:border-champagne bg-ivory/40 hover:bg-sand/20 rounded-[4px] p-6 text-center cursor-pointer transition-all duration-200 group"
+        onClick={() => !isUploading && fileInputRef.current?.click()}
+        className={`border-2 border-dashed rounded-[4px] p-6 text-center transition-all duration-200 group ${
+          isUploading
+            ? 'border-champagne bg-sand/30 cursor-wait'
+            : 'border-sand-border hover:border-champagne bg-ivory/40 hover:bg-sand/20 cursor-pointer'
+        }`}
       >
         <input
           type="file"
           ref={fileInputRef}
           multiple
-          accept="image/jpeg,image/png,image/webp,image/avif"
+          disabled={isUploading}
+          accept="image/jpeg,image/png,image/webp"
           className="hidden"
           onChange={(e) => e.target.files && handleFiles(e.target.files)}
         />
         <div className="flex flex-col items-center justify-center space-y-2">
           <div className="w-10 h-10 rounded-full bg-sand/60 flex items-center justify-center text-champagne-dark group-hover:scale-105 transition-transform">
-            <UploadCloud className="w-5 h-5" />
+            {isUploading ? <Loader2 className="w-5 h-5 animate-spin" /> : <UploadCloud className="w-5 h-5" />}
           </div>
           <div>
             <p className="text-xs font-semibold text-espresso font-sans">
-              Click or drag jewellery photographs here
+              {isUploading ? uploadProgress || 'Uploading image...' : 'Click or drag jewellery photographs here'}
             </p>
             <p className="text-[11px] text-espresso/50 font-sans mt-0.5">
-              Supports JPG, PNG, WebP, AVIF up to {maxSizeMb}MB. High resolution recommended.
+              Supports JPG, JPEG, PNG, WEBP up to {maxSizeMb}MB. Compressed &amp; permanently stored automatically.
             </p>
           </div>
         </div>
@@ -194,10 +295,10 @@ export const ImageUploader = ({
       {showUrlBox && (
         <form onSubmit={handleAddUrl} className="flex gap-2 p-3 bg-sand/20 border border-sand-border rounded-[2px]">
           <input
-            type="url"
+            type="text"
             value={urlInput}
             onChange={(e) => setUrlInput(e.target.value)}
-            placeholder="https://res.cloudinary.com/.../image.jpg"
+            placeholder="https://... or /images/photo.jpg"
             className="flex-1 px-3 py-1.5 text-xs bg-white border border-sand-border rounded-[2px] text-espresso outline-none focus:ring-2 focus:ring-champagne"
           />
           <button
@@ -209,9 +310,17 @@ export const ImageUploader = ({
         </form>
       )}
 
+      {statusMsg && !error && (
+        <p className="text-xs text-emerald-700 bg-emerald-50 border border-emerald-200 p-2.5 rounded-[2px] font-sans flex items-center gap-2">
+          <CheckCircle2 className="w-4 h-4 flex-shrink-0" />
+          <span>{statusMsg}</span>
+        </p>
+      )}
+
       {error && (
-        <p className="text-xs text-rose-600 bg-rose-50 border border-rose-200 p-2.5 rounded-[2px] font-sans">
-          {error}
+        <p className="text-xs text-rose-700 bg-rose-50 border border-rose-200 p-2.5 rounded-[2px] font-sans flex items-start gap-2">
+          <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" />
+          <span>{error}</span>
         </p>
       )}
 
@@ -220,7 +329,7 @@ export const ImageUploader = ({
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4 pt-2">
           {normalizedImages.map((item, index) => (
             <div
-              key={index}
+              key={`${item.url}-${index}`}
               className={`relative group bg-white border rounded-[3px] overflow-hidden shadow-subtle flex flex-col ${
                 index === 0 ? 'border-champagne ring-1 ring-champagne' : 'border-sand-border'
               }`}
@@ -231,6 +340,9 @@ export const ImageUploader = ({
                   src={item.url}
                   alt={item.alt || `Product image ${index + 1}`}
                   className="w-full h-full object-cover object-center"
+                  onError={(e) => {
+                    e.currentTarget.src = '/images/hero-jewellery.jpg';
+                  }}
                 />
 
                 {/* Primary Badge */}
@@ -242,7 +354,7 @@ export const ImageUploader = ({
                 )}
 
                 {/* Action buttons overlay */}
-                <div className="absolute inset-0 bg-espresso/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-1.5 p-2">
+                <div className="absolute inset-0 bg-espresso/45 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity flex items-center justify-center gap-1.5 p-2">
                   {index !== 0 && (
                     <button
                       type="button"
