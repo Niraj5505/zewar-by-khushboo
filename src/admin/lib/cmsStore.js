@@ -37,6 +37,15 @@ export const broadcastSync = (type, payload = {}) => {
   }
 };
 
+// Automatically purge legacy bloated localStorage key so browsers recover cleanly
+if (typeof window !== 'undefined') {
+  try {
+    window.localStorage.removeItem('zewar-cms-v2');
+  } catch {
+    // ignore
+  }
+}
+
 const safeStorage = {
   getItem: (name) => {
     try {
@@ -1137,7 +1146,7 @@ export const useCmsStore = create(
       }
     }),
     {
-      name: 'zewar-cms-v2',
+      name: 'zewar-cms-v3',
       storage: createJSONStorage(() => safeStorage),
       partialize: (state) => ({
         currentAdmin: state.currentAdmin,
